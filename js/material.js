@@ -1,17 +1,17 @@
 import * as THREE from 'three';
 
 /* ───────── One shader dresses everything: stone, glass, brass, foliage, streets ───────── */
-export const U={uT:{value:0},uNight:{value:0},uView:{value:99},uCut:{value:999},uDay:{value:1},uUrban:{value:0}};
+export const U={uT:{value:0},uNight:{value:0},uView:{value:99},uCut:{value:999},uDay:{value:1},uUrban:{value:0},uRoom:{value:1},uSea:{value:-3.5}};
 export const mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8,metalness:0});
 mat.onBeforeCompile=s=>{
   Object.assign(s.uniforms,U);
   s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>
-attribute float part;attribute vec4 aInfo;varying float vPart;varying vec4 vInfo;varying vec3 vL,vLN,vW;`)
+attribute float part;attribute vec4 aInfo;varying float vPart;varying vec4 vInfo;varying vec3 vL,vLN,vW,vE;`)
   .replace('#include <begin_vertex>',`#include <begin_vertex>
 vec3 sc=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
-vL=position*sc;vLN=normal;vPart=part;vInfo=aInfo;vW=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;`);
+vL=position*sc;vLN=normal;vPart=part;vInfo=aInfo;vW=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;vec3 dd=vW-cameraPosition;vE=vec3(dot(dd,instanceMatrix[0].xyz)/sc.x,dd.y,dot(dd,instanceMatrix[2].xyz)/sc.z);`);
   s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-uniform float uT,uNight,uView,uCut,uDay,uUrban;varying float vPart;varying vec4 vInfo;varying vec3 vL,vLN,vW;
+uniform float uT,uNight,uView,uCut,uDay,uUrban,uRoom,uSea;varying float vPart;varying vec4 vInfo;varying vec3 vL,vLN,vW,vE;
 float h21(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float gRough,gMetal,gShade,gH;vec3 gEmit;
@@ -37,9 +37,17 @@ vec3 dress(vec3 base){
     float rnd=h21(id+vInfo.x*91.),col=h21(vec2(floor(g.x/3.),vInfo.x*37.));
     vec3 glass=mix(vec3(.045,.10,.115),vec3(.16,.27,.29),h21(id*2.3+vInfo.x*11.)*.55+.25*f.y);c=mix(c,glass,pane*.94);c=mix(c,vec3(.36,.27,.16),mull*pane);
     float on=step(1.-vInfo.y*(.45+.8*col),rnd);on=mix(on,vInfo.y*.6,far);
+    float room=1.;
+    if(near>.01&&uRoom>.5){ // look into the rooms when the camera is close
+      vec3 N=normalize(vLN);float du=dot(vE.xz,vec2(-N.z,N.x)),dv=vE.y,dn=max(-dot(vE.xz,N.xz),.001),px=f.x*.46,py=f.y*.52;
+      float tx=(du>0.?.46-px:px)/max(abs(du),1e-4),ty=(dv>0.?.52-py:py)/max(abs(dv),1e-4),tn=.55/dn,tt=min(tn,min(tx,ty));vec2 hp=vec2(px+du*tt,py+dv*tt);
+      float back=step(tn,tt+1e-5),sh=back>.5?.85:(ty<=tx?(dv>0.?1.5:.32):.5);
+      sh*=1.-.6*back*step(hp.y,.12+.16*h21(floor(vec2(hp.x*9.,1.))+id));sh*=1.15-.45*dn*tt/.55;room=mix(1.,sh,near);
+      c=mix(c,mix(vec3(.30,.21,.13),vec3(.17,.23,.22),h21(id+3.1))*sh,pane*(1.-mull)*near*.42);
+    }
     float blind=mix(1.,step(f.y,.42+.6*h21(id+7.7))*.55+.45,near);
     vec3 wl=mix(vec3(1.,.62,.29),vec3(.78,.93,.86),step(.84,h21(id*1.7+vInfo.x)));wl=mix(wl,neon*1.2,dep*.55*step(.5,h21(id.yx+3.)));
-    gEmit+=wl*pane*(1.-mull*.8)*blind*on*night*(.3+.8*rnd);
+    gEmit+=wl*pane*(1.-mull*.8)*blind*room*on*night*(.3+.8*rnd);
     gRough=mix(.86,.12,pane*(1.-mull));gMetal=pane*.3+zig*.7;gH=((1.-strip)*.05-pane*.035+zig*.02+big*.03)*(1.-far)*.8;
   }else if(P==1){c=vec3(.80,.56,.27);gMetal=.92;gRough=.3;gEmit=vec3(1.,.6,.25)*.025*night;}
   else if(P==2){c=base*.78*(.84+.3*vn(vL.xz*2.+vL.y));gRough=.9;
@@ -89,12 +97,15 @@ vec3 dress(vec3 base){
   else if(P==13){float n=vn(vW.xz*.09);vec2 b=abs(fract(vW.xz/9.)-.5);float rd=smoothstep(.44,.47,max(b.x,b.y));c=mix(vec3(.38,.36,.31),vec3(.2,.27,.25),n);c=mix(c,vec3(.12,.14,.14),rd);gEmit=vec3(1.,.66,.35)*rd*night*.5*smoothstep(.3,.7,vn(vW.xz*.5));ao=1.;}
   if(P!=14&&P!=15)gEmit+=c*lamp*night*(1.-smoothstep(0.,4.,gy))*.17*step(vPart,7.5);
   gEmit+=c*neon*dep*step(vPart,9.5)*(.022+.16*(1.-smoothstep(0.,5.,gy)))*max(.3,1.-.1*vInfo.z);
+  if(P!=14&&P!=12&&length(vW.xz)<60.){float wl=vW.y-uSea;c*=mix(vec3(.38,.46,.42),vec3(1.),smoothstep(.0,.9,wl+.25*vn(vW.xz*2.)));}
   float cl=smoothstep(.36,.62,vn(vW.xz*.0105+uT*.012)*.7+vn(vW.xz*.031+uT*.02)*.3);gShade*=mix(1.,mix(.62,1.05,cl),uDay*(1.-dep));
   return c*ao;
 }`)
   .replace('#include <color_fragment>',`#include <color_fragment>
 if(vInfo.w>uView+.5&&vW.y>uCut&&length(vW.xz)<60.)discard;
-diffuseColor.rgb=dress(diffuseColor.rgb);`)
+float rv=2.;if(vInfo.x<-.5&&vInfo.y<.999){float R=length(vW.xz);rv=vL.y<-1.05?.5*(vL.y+11.)/11.:.34*vn(vW.xz*.8)+.62*(R<8.01?R/8.:fract(mod(atan(vW.z,vW.x)+6.2831853,6.2831853)/.78539816));if(rv>vInfo.y)discard;rv=vInfo.y-rv;}
+diffuseColor.rgb=dress(diffuseColor.rgb);
+if(rv<.05)gEmit+=vec3(1.,.55,.18)*(1.-rv/.05)*2.2;`)
   .replace('#include <roughnessmap_fragment>','float roughnessFactor=gRough;')
   .replace('#include <metalnessmap_fragment>','float metalnessFactor=gMetal;')
   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nif(gH!=0.)normal=bump(normal,-vViewPosition,gH,faceDirection);')
