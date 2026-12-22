@@ -32,8 +32,9 @@ Then open http://localhost:8000. There is no build step.
 | `js/main.js` | Camera, panels, advisor, conversations, saving |
 | `js/space.js` | Star map, orbital view and battle scenes |
 | `js/surface.js` | City surfaces |
-| `js/planet.js` | Planet shader and city spread |
-| `js/models.js` | Ships, stations and towers |
+| `js/planet.js` | Worlds: painted once into textures, then lit, with the city spreading over them |
+| `js/ships.js`, `js/hull.js` | Ships and stations for each empire, and their finish |
+| `js/models.js` | City towers |
 | `js/material.js`, `js/sky.js`, `js/post.js` | Materials, sky and screen effects |
 | `city/` | The original city builder |
 | `vendor/` | three.js 0.186.1 (MIT) |

@@ -9,14 +9,14 @@ export const EMPIRES=[
   hi:'Every world here was a rock until we planted it. We’d rather you didn’t build a street over one of ours.'}
 ];
 export const TYPES={
- temperate:{n:'Temperate world',fert:1.25,rich:1,sea:.47,a:.9,cl:.55,col:['#0e4a5c','#4d7038','#a08a4e','#ece9de'],air:'#9fd0e0'},
- ocean:{n:'Ocean world',fert:1.45,rich:.7,sea:.585,a:1,cl:.6,col:['#0b3f66','#4f8a63','#c8b57c','#eef0ea'],air:'#8fc8ea'},
- jungle:{n:'Jungle world',fert:1.65,rich:.75,sea:.42,a:1,cl:.5,col:['#154a4c','#2f6b2c','#6f8a34','#c9c48a'],air:'#b4dca8'},
- desert:{n:'Desert world',fert:.7,rich:1.25,sea:.2,a:.7,cl:.15,col:['#7a4a2c','#c08a4e','#dcb878','#f0dcb0'],air:'#f0c89a'},
- ice:{n:'Ice world',fert:.6,rich:1,sea:.44,a:.7,cl:.35,col:['#3d7490','#b8ced8','#dfe9ec','#ffffff'],air:'#cfe6f2',sci:1.7},
- barren:{n:'Barren world',fert:.35,rich:1.6,sea:.05,a:.12,cl:0,col:['#4a4540','#7d756b','#a59b8c','#cfc7b8'],air:'#b8b0a4'},
- lava:{n:'Furnace world',fert:.4,rich:1.75,sea:.4,a:.6,cl:.25,col:['#ff5a1c','#3a2c2a','#5c443a','#8c6a54'],air:'#ff9a6a'},
- gas:{n:'Gas giant',fert:.5,rich:1.5,sea:0,a:1,cl:0,col:['#a8683c','#e0b880','#f2dcb4','#7f4c34'],air:'#f2cf9c',gas:1}
+ temperate:{n:'Temperate world',soil:3,ore:3,sea:.47,a:.9,cl:.55,col:['#0e4a5c','#4d7038','#a08a4e','#ece9de'],air:'#9fd0e0'},
+ ocean:{n:'Ocean world',soil:4,ore:2,sea:.585,a:1,cl:.6,col:['#0b3f66','#4f8a63','#c8b57c','#eef0ea'],air:'#8fc8ea'},
+ jungle:{n:'Jungle world',soil:5,ore:2,sea:.42,a:1,cl:.5,col:['#154a4c','#2f6b2c','#6f8a34','#c9c48a'],air:'#b4dca8'},
+ desert:{n:'Desert world',soil:2,ore:4,sea:.2,a:.7,cl:.15,col:['#7a4a2c','#c08a4e','#dcb878','#f0dcb0'],air:'#f0c89a'},
+ ice:{n:'Ice world',soil:1,ore:3,sea:.44,a:.7,cl:.35,col:['#3d7490','#b8ced8','#dfe9ec','#ffffff'],air:'#cfe6f2',sci:1.7},
+ barren:{n:'Barren world',soil:1,ore:5,sea:.05,a:.12,cl:0,col:['#4a4540','#7d756b','#a59b8c','#cfc7b8'],air:'#b8b0a4'},
+ lava:{n:'Furnace world',soil:1,ore:5,sea:.4,a:.6,cl:.25,col:['#ff5a1c','#3a2c2a','#5c443a','#8c6a54'],air:'#ff9a6a'},
+ gas:{n:'Gas giant',soil:2,ore:4,sea:0,a:1,cl:0,col:['#a8683c','#e0b880','#f2dcb4','#7f4c34'],air:'#f2cf9c',gas:1}
 };
 // name, type, x, z, size, owner (-1 unclaimed, -2 independent), starting coverage
 export const WORLDS=[
@@ -25,6 +25,9 @@ export const WORLDS=[
  ['Brask','lava',33,-9,1.1,1,.3],['Vantry','desert',42,6,.9,1,.12],['Quillon','barren',26,-27,.75,-1,0],['Ondine','ocean',11,37,1.15,2,.28],['Kellamere','ice',-9,34,.85,2,.1],
  ['Isaura','jungle',-46,-4,1.15,3,.3],['Morrowmere','temperate',-43,-23,1,3,.12],['Halcyon','ocean',-36,27,1,-1,0],['Dray','gas',30,26,1.5,-1,0]
 ];
+/* five grades of ground. The top is worth many times the bottom, so where you farm and where you mine matters */
+export const SOIL=[0,.18,.55,1.15,2,3.1],ORE=[0,.32,.6,1,1.6,2.5],GRADE=['','Barren','Poor','Fair','Rich','Superb'];
+export const GROUND={3:{soil:5},17:{soil:5},2:{soil:4},6:{soil:4},16:{soil:4},8:{ore:5},9:{ore:4},1:{ore:4}};
 export const SHIPS={
  path:{n:'Pathfinder',cost:2,atk:0,hp:14,spd:2,land:0,d:'Fast and unarmed. Charts unknown worlds.'},
  ark:{n:'Ark',cost:4,atk:0,hp:26,spd:1,land:0,d:'Carries settlers. Used up when it founds a colony.'},
@@ -40,8 +43,8 @@ export const STATIONS={
  halo:{n:'The Halo',cost:25,cap:1,d:'A city in a ring around the capital. 60 supply, 60 food.'}
 };
 export const POLICY={
- focus:{n:'Purpose',o:{gro:['Growth','Cities spread twice as fast'],ind:['Industry','Twice the supply'],sci:['Science','Four times the science'],nav:['Navy','Strong garrison, cheaper ships']}},
- land:{n:'Land',o:{gar:['Farmland','Most food. Stops at 30% built'],cit:['Cities','Balanced. Stops at 60% built'],all:['World city','No limit, very hungry. Capital only']}},
+ focus:{n:'Purpose',o:{gro:['Growth','Cities spread twice as fast'],ind:['Industry','Twice the supply, best on rich ore'],sci:['Science','Four times the science'],nav:['Navy','Strong garrison, cheaper ships']}},
+ land:{n:'Land',o:{gar:['Farmland','Most food, best on rich soil. Stops at 30% built'],cit:['Cities','Balanced. Stops at 60% built'],all:['World city','No limit, very hungry. Capital only']}},
  rule:{n:'Rule',o:{open:['Open','Happier people'],tax:['Levies','A quarter more supply, less loyalty'],mar:['Martial','Order kept by force. Hard to invade']}}
 };
 export const TECH={
@@ -63,7 +66,7 @@ export const ACTS=[
    T('sabine','Not quite dark. I count nine worlds in easy reach, and a Pathfinder fueled at the dock. Say where, and we’ll go and look.')],
   goals:[{x:'Chart 2 unknown worlds',f:s=>[s.seen-1,2],act:'chart'},{x:'Set a purpose for Aurivane',f:s=>[s.f.policy?1:0,1],act:'policy'},{x:'Settle your first colony',f:s=>[s.worlds,2],act:'settle'}]},
  {t:'The hungry city',open:[T('ilario','Here’s the trouble with a city the size of a world, Regent. It doesn’t grow a single turnip. Every district we add has to be fed from somewhere else.'),
-   T('dovan','People down my way eat last. So I’ll say it plainly: farm those colonies before you build another tower.')],
+   T('dovan','People down my way eat last. So I’ll say it plainly: find black soil and farm it. One good jungle world is worth five balls of ice.')],
   goals:[{x:'Set a colony to Farmland',f:s=>[s.f.farm?1:0,1],act:'farm'},{x:'Build an Exchange',f:s=>[s.st.exch||0,1],act:'exch'},{x:'Hold 4 worlds',f:s=>[s.worlds,4],act:'settle'},{x:'Cover 30% of Aurivane',f:s=>[s.capPct,30],act:'cap'}]},
  {t:'Other voices',open:[T('oriane','We’re not alone out here. Three other powers, each with a capital, each quite sure the Reach belongs to them. And two small worlds that would like to belong to nobody.'),
    T('sabine','Talk to them, by all means. I’ll be building Lancers while you do.')],
