@@ -1,0 +1,115 @@
+import * as THREE from 'three';
+
+/* ───────── One shader dresses everything: stone, glass, brass, foliage, streets ───────── */
+export const U={uT:{value:0},uNight:{value:0},uView:{value:99},uCut:{value:999},uDay:{value:1},uUrban:{value:0},uRoom:{value:1},uSea:{value:-3.5}};
+export const mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8,metalness:0});
+mat.onBeforeCompile=s=>{
+  Object.assign(s.uniforms,U);
+  s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>
+attribute float part;attribute vec4 aInfo;varying float vPart;varying vec4 vInfo;varying vec3 vL,vLN,vW,vE;`)
+  .replace('#include <begin_vertex>',`#include <begin_vertex>
+vec3 sc=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
+vL=position*sc;vLN=normal;vPart=part;vInfo=aInfo;vW=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;vec3 dd=vW-cameraPosition;vE=vec3(dot(dd,instanceMatrix[0].xyz)/sc.x,dd.y,dot(dd,instanceMatrix[2].xyz)/sc.z);`);
+  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+uniform float uT,uNight,uView,uCut,uDay,uUrban,uRoom,uSea;varying float vPart;varying vec4 vInfo;varying vec3 vL,vLN,vW,vE;
+float h21(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+float gRough,gMetal,gShade,gH;vec3 gEmit;
+vec3 bump(vec3 n,vec3 p,float h,float f){vec3 a=dFdx(p),b=dFdy(p),x=cross(b,n),y=cross(n,a);float d=dot(a,x)*f;return normalize(abs(d)*n-sign(d)*(dFdx(h)*x+dFdy(h)*y));}
+vec3 dress(vec3 base){
+  int P=int(vPart+.5);float dep=clamp(vInfo.z,0.,1.),night=max(uNight,dep);
+  gRough=.82;gMetal=0.;gH=0.;gEmit=vec3(0);gShade=max(.05,pow(.5,vInfo.z));
+  float mood=smoothstep(.35,.65,vn(vW.xz*.055+vInfo.w*3.7));
+  vec3 neon=mix(vec3(.16,.95,.78),vec3(1.,.34,.2),mood),lamp=mix(vec3(1.,.72,.4),neon,dep*.75);
+  float gy=vL.y<-.01&&P<8?vL.y+11.:vL.y;float ao=mix(.5,1.,smoothstep(0.,3.5,gy));vec3 c=base;
+  if(P==0){
+    float u=dot(vL.xz,normalize(vec2(-vLN.z,vLN.x)+1e-5)),v=vL.y;
+    vec2 g=vec2(u/.46,v/.52);vec2 fw=fwidth(g);float far=smoothstep(.35,.95,max(fw.x,fw.y)),near=1.-smoothstep(.04,.16,max(fw.x,fw.y));
+    vec2 id=floor(g),f=fract(g);
+    float strip=smoothstep(.2,.2+fw.x+.02,f.x)*smoothstep(.8,.8-fw.x-.02,f.x);
+    float pane=strip*smoothstep(.3,.3+fw.y+.02,f.y);
+    float mull=near*max(smoothstep(.05,.02,abs(f.x-.5)),smoothstep(.05,.02,abs(f.y-.66)));
+    float zig=strip*(1.-smoothstep(.27,.3,f.y))*near*smoothstep(.07,.03,abs(f.y-.15-.22*(abs(f.x-.5)-.15)*2.));
+    strip=mix(strip,.58,far);pane=mix(pane,.4,far);
+    float big=smoothstep(.93,.99,fract(u/2.3+.5));
+    float stain=vn(vec2(u*1.7+vInfo.x*40.,v*.16)),grain=vn(vec2(u*9.,v*9.)),course=near*smoothstep(.93,.98,fract(v/.26));
+    c=base*(.86+.24*stain)*(1.-.10*near*grain);c=mix(c,base*vec3(.64,.60,.56),strip*.75);c=mix(c,vec3(.74,.52,.26),zig*.85);c*=1.-.2*big-.16*course*(1.-strip);
+    float rnd=h21(id+vInfo.x*91.),col=h21(vec2(floor(g.x/3.),vInfo.x*37.));
+    vec3 glass=mix(vec3(.045,.10,.115),vec3(.16,.27,.29),h21(id*2.3+vInfo.x*11.)*.55+.25*f.y);c=mix(c,glass,pane*.94);c=mix(c,vec3(.36,.27,.16),mull*pane);
+    float on=step(1.-vInfo.y*(.45+.8*col),rnd);on=mix(on,vInfo.y*.6,far);
+    float room=1.;
+    if(near>.01&&uRoom>.5){ // look into the rooms when the camera is close
+      vec3 N=normalize(vLN);float du=dot(vE.xz,vec2(-N.z,N.x)),dv=vE.y,dn=max(-dot(vE.xz,N.xz),.001),px=f.x*.46,py=f.y*.52;
+      float tx=(du>0.?.46-px:px)/max(abs(du),1e-4),ty=(dv>0.?.52-py:py)/max(abs(dv),1e-4),tn=.55/dn,tt=min(tn,min(tx,ty));vec2 hp=vec2(px+du*tt,py+dv*tt);
+      float back=step(tn,tt+1e-5),sh=back>.5?.85:(ty<=tx?(dv>0.?1.5:.32):.5);
+      sh*=1.-.6*back*step(hp.y,.12+.16*h21(floor(vec2(hp.x*9.,1.))+id));sh*=1.15-.45*dn*tt/.55;room=mix(1.,sh,near);
+      c=mix(c,mix(vec3(.30,.21,.13),vec3(.17,.23,.22),h21(id+3.1))*sh,pane*(1.-mull)*near*.42);
+    }
+    float blind=mix(1.,step(f.y,.42+.6*h21(id+7.7))*.55+.45,near);
+    vec3 wl=mix(vec3(1.,.62,.29),vec3(.78,.93,.86),step(.84,h21(id*1.7+vInfo.x)));wl=mix(wl,neon*1.2,dep*.55*step(.5,h21(id.yx+3.)));
+    gEmit+=wl*pane*(1.-mull*.8)*blind*room*on*night*(.3+.8*rnd);
+    gRough=mix(.86,.12,pane*(1.-mull));gMetal=pane*.3+zig*.7;gH=((1.-strip)*.05-pane*.035+zig*.02+big*.03)*(1.-far)*.8;
+  }else if(P==1){c=vec3(.80,.56,.27);gMetal=.92;gRough=.3;gEmit=vec3(1.,.6,.25)*.025*night;}
+  else if(P==2){c=base*.78*(.84+.3*vn(vL.xz*2.+vL.y));gRough=.9;
+    if(vLN.y>.7){vec2 q=vL.xz/.62+vInfo.x*9.,fq=fract(q),wq=fwidth(q);float ff=1.-smoothstep(.2,.7,max(wq.x,wq.y)),r=h21(floor(q));float ln=smoothstep(.07,.03,min(fq.x,fq.y));c*=1.-.22*ln*ff;
+      float sk=step(.86,r)*step(.22,fq.x)*step(fq.x,.8)*step(.22,fq.y)*step(fq.y,.8)*ff;c=mix(c,vec3(.12,.22,.23),sk);gEmit+=lamp*sk*night*.5;gRough=mix(.9,.25,sk);c=mix(c,vec3(.36,.38,.33),step(.7,r)*step(r,.78)*.6*ff);}
+    else{float cr=smoothstep(.93,.98,fract(vL.y/.4));c*=1.-.14*cr;gH=-cr*.01;}}
+  else if(P==3){c=vec3(1.,.85,.6);gEmit=vec3(1.,.55,.2)*(.3+.75*night);}
+  else if(P==4){float n=vn(vW.xz*2.6)+.5*vn(vW.xz*6.+vW.y);c=mix(vec3(.10,.22,.09),vec3(.36,.5,.17),n*.7);gEmit=vec3(.2,.5,.2)*.05*night;}
+  else if(P==5){c=vec3(.6,1.,.9);gEmit=vec3(.12,.85,.66)*(.4+.8*night);}
+  else if(P==6){c=vec3(1.,.5,.4);gEmit=vec3(1.,.22,.1)*(.5+.9*night);}
+  else if(P==7){c=vec3(.25,.52,.46)*(.8+.4*vn(vL.xz*3.+vL.y*2.));gMetal=.45;gRough=.45;}
+  else if(P==8){
+    float r=length(vW.xz),s=mod(atan(vW.z,vW.x)+6.2831853,6.2831853)/.78539816;
+    float rc=0.,n=0.;if(r>8.&&r<26.){float i=floor((r-8.)/6.);rc=11.+6.*i;n=i+1.;}else if(r>29.&&r<47.){float i=floor((r-29.)/6.);rc=32.+6.*i;n=4.+i;}
+    float f=fract(s),arc=f*.78539816*r,side=min(f,1.-f)*.78539816*r,pad=0.,edge=0.;
+    if(n>0.){float A=.78539816*rc,w=(A-2.4)/n,q=f*A-1.2,l=mod(q,w)-w*.5,d=min(w*.5-.3-abs(l),2.62-abs(r-rc));if(q>0.&&q<A-2.4){pad=smoothstep(0.,.08,d);edge=pad*(1.-smoothstep(.1,.22,d));}}
+    if(r<7.2){pad=1.;edge=smoothstep(6.8,6.95,r)*smoothstep(7.2,7.1,r);float ray=abs(fract(s*2.)-.5);c=vec3(.62,.57,.47)*(.8+.25*step(.25,ray));}
+    else c=mix(vec3(.15,.17,.17),vec3(.55,.51,.43)*(.9+.2*vn(vW.xz*1.3)),pad);
+    c=mix(c,vec3(.72,.5,.24),edge*.8);
+    float road=1.-pad,L=0.;
+    if(r>8.){
+      float lm=smoothstep(.16,.02,abs(side-1.05))*smoothstep(.32,.1,abs(fract(r/1.5)-.5));L+=lm*1.3;
+      float rl=(smoothstep(.16,.02,abs(r-26.3))+smoothstep(.16,.02,abs(r-28.7)))*smoothstep(.32,.1,abs(fract(arc/1.5)-.5));L+=rl*1.3;
+      float dir=f<.5?1.:-1.,k=fract(r*.09*dir-uT*.22+floor(s+.5)*.37);
+      float car=smoothstep(.22,.04,abs(side-.42))*smoothstep(.0,.1,k)*smoothstep(.16,.1,k);
+      float k2=fract(s*.9*(r<27.5?1.:-1.)-uT*.05);k2=fract(k2*3.);car+=smoothstep(.3,.05,abs(abs(r-27.5)-.5))*smoothstep(0.,.12,k2)*smoothstep(.2,.12,k2);
+      gEmit+=mix(vec3(1.,.8,.5),vec3(1.,.35,.2),step(0.,dir)*.7)*car*(.2+.9*night);
+    }
+    gEmit+=lamp*L*(.05+.8*night)+lamp*c*road*night*.3+lamp*c*pad*night*.07;gRough=mix(.55,.8,pad);ao=1.;
+  }else if(P==9){float v=vL.y;float b=smoothstep(.1,.02,abs(v+.5));float d=smoothstep(.35,.2,abs(fract((atan(vW.z,vW.x)*length(vW.xz)+vW.y*0.)/1.1)-.5));c=mix(vec3(.66,.6,.49),vec3(.7,.48,.23),step(-.16,v)+step(v,-.86));gEmit=lamp*b*d*(.1+.9*max(night,.2));ao=1.;gShade=max(gShade,.5);}
+  else if(P==10){c=vec3(.2,.22,.21);vec2 q=fract(vW.xz/2.6)-.5;float l=smoothstep(.12,.04,length(q))*step(.45,h21(floor(vW.xz/2.6)));gEmit=neon*l*.9;gShade=.4;ao=1.;}
+  else if(P==14){
+    float r=length(vW.xz),h=vW.y,sl=1.-vLN.y,n=vn(vW.xz*.06),n2=vn(vW.xz*.45),n3=vn(vW.xz*2.4);
+    c=mix(vec3(.13,.235,.075),vec3(.30,.36,.13),n*.6+n2*.4)*(.8+.3*n3);
+    c=mix(c,vec3(.40,.37,.18),smoothstep(.62,.85,vn(vW.xz*.022+4.))*.7);
+    float wood=smoothstep(.45,.62,vn(vW.xz*.03+9.))*smoothstep(330.,250.,r)*0.+smoothstep(230.,330.,r)*smoothstep(.42,.58,n);c=mix(c,vec3(.075,.15,.07)*(.7+.6*n2),wood*.85*smoothstep(95.,60.,h));
+    c=mix(c,vec3(.36,.33,.28)*(.75+.4*n2),smoothstep(.16,.36,sl+n2*.08)+smoothstep(75.,115.,h+n*30.)*.7);
+    c=mix(c,vec3(.86,.89,.9),smoothstep(100.,128.,h+n*26.-sl*40.));
+    c=mix(c,vec3(.66,.57,.40)*(.85+.25*n3),smoothstep(-1.3,-2.6,h+n2*.8));
+    float ur=smoothstep(uUrban+9.,uUrban-6.,r+n*22.)*step(70.,r)*smoothstep(-2.4,-1.4,h);vec2 b=abs(fract(vW.xz/9.)-.5);float rd=smoothstep(.43,.47,max(b.x,b.y));
+    c=mix(c,mix(vec3(.40,.375,.32)*(.85+.3*n2),vec3(.13,.145,.145),rd),ur);gEmit=vec3(1.,.62,.3)*rd*night*ur*.45*smoothstep(.3,.7,vn(vW.xz*.5));
+    gRough=.95;ao=1.;gShade=1.;gH=(n3*.12+n2*.4)*smoothstep(260.,60.,length(vViewPosition))*(1.-ur);
+  }
+  else if(P==15){float n=vn(vL.xz*5.+vL.y*4.+vInfo.x*20.);c=base*(.62+.7*n)*mix(.55,1.15,clamp(vL.y*.42,0.,1.));gRough=.95;ao=1.;gEmit=lamp*c*night*vInfo.y*.35;}
+  else if(P==11){c=vec3(.07,.1,.1);gRough=.5;}
+  else if(P==12){vec2 q=vW.xz*.35;float n=vn(q+uT*.25)*.6+vn(q*2.3-uT*.3)*.4;c=mix(vec3(.03,.13,.14),vec3(.08,.26,.26),n);gRough=.16;gMetal=.5;gEmit=lamp*pow(n,7.)*night*.2;ao=1.;gShade=1.;}
+  else if(P==13){float n=vn(vW.xz*.09);vec2 b=abs(fract(vW.xz/9.)-.5);float rd=smoothstep(.44,.47,max(b.x,b.y));c=mix(vec3(.38,.36,.31),vec3(.2,.27,.25),n);c=mix(c,vec3(.12,.14,.14),rd);gEmit=vec3(1.,.66,.35)*rd*night*.5*smoothstep(.3,.7,vn(vW.xz*.5));ao=1.;}
+  if(P!=14&&P!=15)gEmit+=c*lamp*night*(1.-smoothstep(0.,4.,gy))*.17*step(vPart,7.5);
+  gEmit+=c*neon*dep*step(vPart,9.5)*(.022+.16*(1.-smoothstep(0.,5.,gy)))*max(.3,1.-.1*vInfo.z);
+  if(P!=14&&P!=12&&length(vW.xz)<60.){float wl=vW.y-uSea;c*=mix(vec3(.38,.46,.42),vec3(1.),smoothstep(.0,.9,wl+.25*vn(vW.xz*2.)));}
+  float cl=smoothstep(.36,.62,vn(vW.xz*.0105+uT*.012)*.7+vn(vW.xz*.031+uT*.02)*.3);gShade*=mix(1.,mix(.62,1.05,cl),uDay*(1.-dep));
+  return c*ao;
+}`)
+  .replace('#include <color_fragment>',`#include <color_fragment>
+if(vInfo.w>uView+.5&&vW.y>uCut&&length(vW.xz)<60.)discard;
+float rv=2.;if(vInfo.x<-.5&&vInfo.y<.999){float R=length(vW.xz);rv=vL.y<-1.05?.5*(vL.y+11.)/11.:.34*vn(vW.xz*.8)+.62*(R<8.01?R/8.:fract(mod(atan(vW.z,vW.x)+6.2831853,6.2831853)/.78539816));if(rv>vInfo.y)discard;rv=vInfo.y-rv;}
+diffuseColor.rgb=dress(diffuseColor.rgb);
+if(rv<.05)gEmit+=vec3(1.,.55,.18)*(1.-rv/.05)*2.2;`)
+  .replace('#include <roughnessmap_fragment>','float roughnessFactor=gRough;')
+  .replace('#include <metalnessmap_fragment>','float metalnessFactor=gMetal;')
+  .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nif(gH!=0.)normal=bump(normal,-vViewPosition,gH,faceDirection);')
+  .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=gEmit;')
+  .replace('#include <opaque_fragment>','outgoingLight=(outgoingLight-totalEmissiveRadiance)*gShade+totalEmissiveRadiance;\n#include <opaque_fragment>');
+};
+

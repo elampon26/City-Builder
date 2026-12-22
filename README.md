@@ -1,23 +1,21 @@
-# City-Builder: Aurivane
+# Aurivane: The Gilded Reach
 
-An original 3D city-planet builder for iPad, iPhone and desktop browsers. Settlers land on an empty island, find signs that a great tide is coming, and build their city upward on top of itself. The story runs for eight chapters and then opens into an endless city. There is also a free build mode with no limits.
+An original 3D space empire game for iPad, iPhone and desktop browsers, in a futuristic art deco style. Chart unknown worlds, settle colonies, set planet policies, build stations and fleets, and trade or fight with three rival empires. Your capital can grow to cover its whole planet, but only if the rest of the empire feeds it.
+
+Play: https://elampon26.github.io/City-Builder/
+
+The earlier city builder is still at https://elampon26.github.io/City-Builder/city/
 
 ## Controls
 
 | Action | Touch | Mouse |
 | --- | --- | --- |
-| Turn and tilt the view | One finger | Drag |
+| Turn the view | One finger | Drag |
 | Move | Two fingers | Right-drag or Shift-drag |
 | Zoom | Pinch | Scroll |
-| Build or select | Tap | Click |
+| Select a world | Tap | Click |
 
-Keep zooming out to reach orbit.
-
-## Play it from GitHub
-
-In the repository, open **Settings > Pages**, choose **Deploy from a branch**, then `main` and `/ (root)`. The game appears at `https://elampon26.github.io/City-Builder/`. On an iPad, open that address in Safari and choose **Share > Add to Home Screen**. It picks up each update the next time it opens online.
-
-Cities are saved in the browser. Use **Menu > Copy code** to back one up or move it.
+Zoom in on a world to reach orbit, and again to reach its surface.
 
 ## Run it locally
 
@@ -29,12 +27,13 @@ Then open http://localhost:8000. There is no build step.
 
 | File | Holds |
 | --- | --- |
-| `js/data.js` | City plan, buildings and their numbers, relics |
-| `js/story.js` | Chapters, characters, goals and choices |
-| `js/main.js` | Rules, advisor, saving, camera, interface |
-| `js/material.js` | The shader for stone, glass, streets and ground |
-| `js/shapes.js` | Building, tree and vehicle models |
-| `js/world.js` | Terrain, water, sky and forests |
-| `js/post.js` | Ambient shadow, water reflections, mist and sun shafts |
-| `js/planet.js` | The view from orbit |
+| `js/data.js` | Worlds, empires, ships, stations, policies, discoveries, story |
+| `js/sim.js` | Every rule: economy, fleets, battles, rivals. No drawing code |
+| `js/main.js` | Camera, panels, advisor, conversations, saving |
+| `js/space.js` | Star map, orbital view and battle scenes |
+| `js/surface.js` | City surfaces |
+| `js/planet.js` | Planet shader and city spread |
+| `js/models.js` | Ships, stations and towers |
+| `js/material.js`, `js/sky.js`, `js/post.js` | Materials, sky and screen effects |
+| `city/` | The original city builder |
 | `vendor/` | three.js 0.186.1 (MIT) |

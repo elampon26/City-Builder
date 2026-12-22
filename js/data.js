@@ -1,40 +1,89 @@
-/* ───────── City plan: a sunburst of 17 wards. Sizes in world units. ───────── */
-export const PI=Math.PI, G=11, MAXT=12, SEC=PI/4;
-export const RINGS=[[11,1],[17,2],[23,3],[32,4],[38,5],[44,6]];
-export const WARDS=[{n:'The Crown',band:0,s:0}];
-export const NAMES=['Eastlight','Tallow Row','Saffron Gate','Gullwing','Westering','Lacquer Hill','Northlamp','Quillmarket','Farrow Reach','Brasswater','Sundial','Copperhythe','Vesper Side','Millrace','Highmoor','Lanternfold'];
-for(let b=1;b<3;b++)for(let s=0;s<8;s++)WARDS.push({n:NAMES[(b-1)*8+s],band:b,s});
-export const PLOTS=[{x:0,z:0,a:0,w:0,r:0}];
-RINGS.forEach(([r,n],i)=>{for(let s=0;s<8;s++)for(let j=0;j<n;j++){
-  const arc=r*SEC,a=(s+(1.2+(j+.5)*(arc-2.4)/n)/arc)*SEC;
-  PLOTS.push({x:Math.cos(a)*r,z:Math.sin(a)*r,a,r,w:1+s+(i<3?0:8)});}});
-PLOTS.forEach((p,i)=>(WARDS[p.w].p??=[]).push(i));
-export const wardAt=(x,z)=>{const r=Math.hypot(x,z);if(r<8)return 0;if(r>48)return -1;return 1+Math.floor(((Math.atan2(z,x)+2*PI)%(2*PI))/SEC)%8+(r<26?0:8)};
-
-/* ───────── Buildings ───────── */
-export const KINDS={
- crown:{n:'Crown Tower',auto:1,h:[0,9,16,24,32],geo:['lantern'],pop:[0,.3,.8,1.6,3]},
- hab:{n:'Habitat Tower',cat:'City',auto:1,h:[0,3.5,7,13,20],geo:['setback','twin','rotunda','cross','cascade','courtyard'],pop:[0,.06,.18,.42,.8],d:'Homes. Adds the most population.'},
- exc:{ch:1,n:'Exchange',cat:'City',auto:1,h:[0,4,8,15,24],geo:['fluted','lantern','campanile','sunburst'],pop:[0,.03,.08,.18,.35],d:'Trading halls. The tallest towers.'},
- fnd:{ch:1,n:'Foundry',cat:'City',auto:1,h:[0,3,4.5,6.5,8.5],geo:['zig','silo'],pop:[0,.02,.05,.1,.2],d:'Workshops and furnaces.'},
- sun:{n:'Sunwell',cat:'Works',rh:9,power:130,d:'Gathers sunlight. Adds power.'},
- mast:{ch:1,n:'Skiff Mast',cat:'Works',rh:15,transit:120,d:'Landing rings for skiffs. Adds transit.'},
- gar:{n:'Terrace Garden',cat:'Works',rh:6,green:110,d:'Stepped parkland. Adds greenery.'},
- but:{ch:2,n:'Buttress',cat:'Works',rh:9.4,foot:8,low:1,d:'Carries weight. Each one supports eight more ward decks.'},
- grn:{ch:4,n:'Garrison',cat:'Military',rh:8,def:80,sky:1,d:'Barracks and drill halls. Defense 80.'},
- aeg:{ch:6,n:'Aegis Battery',cat:'Military',rh:8,def:160,sky:1,d:'Raises a shield over the city. Defense 160.'},
- dock:{ch:6,n:'Skydock',cat:'Military',rh:16,def:240,sky:1,d:'Launches patrol cutters. Defense 240.'},
- hel:{ch:5,n:'The Heliograph',cat:'Landmarks',rh:30,sky:1,one:1,d:'A great lamp that sweeps the night sky.'},
- orr:{ch:7,n:'The Orrery',cat:'Landmarks',rh:12,sky:1,one:1,d:'Brass rings that turn with the sun.'},
- str:{ch:7,n:'The Verdant Stair',cat:'Landmarks',rh:15,sky:1,one:1,green:250,d:'A spiral of hanging gardens.'},
- umk:{ch:3,n:'Undermarket',cat:'Lower city',rh:4,transit:90,under:1,d:'Stalls and tramways in an old district. Adds transit.'},
- geo:{ch:3,n:'Deep Furnace',cat:'Lower city',rh:7,power:110,under:1,d:'Draws heat from below. Adds power.'},
- glo:{ch:3,n:'Glow Garden',cat:'Lower city',rh:4,green:90,under:1,d:'Crops under lamplight. Adds greenery.'},
- pier:{n:'Foundation pier',rh:9.4}
+// The Gilded Reach: worlds, empires, ships, stations, policies, discoveries and story.
+export const EMPIRES=[
+ {n:'Aurivane',s:'Aurivane',c:'#f0c473',cap:0},
+ {n:'The Cinder Compact',s:'Compact',c:'#ff7a5c',cap:10,lead:'Overseer Hald Brenning',agg:1.25,bias:'ind',hair:'#3a3432',hat:4,coat:'#8c3a2c',
+  hi:'You’ll have seen our furnaces from orbit. The Compact buys, sells and takes, in that order. Which would you like to start with?'},
+ {n:'The Pelagic Choir',s:'Choir',c:'#5fd6c6',cap:13,lead:'Cantor Ysmene',agg:.7,bias:'sci',hair:'#cfe3df',hat:2,coat:'#2f7f7a',
+  hi:'We heard your engines long before we saw you. The Choir has sung alone for a very long time. Come and be heard.'},
+ {n:'The Thornwright League',s:'League',c:'#b99af0',cap:15,lead:'Warden Osric Thane',agg:1,bias:'gro',hair:'#6b4a2f',hat:3,coat:'#5d4a86',
+  hi:'Every world here was a rock until we planted it. We’d rather you didn’t build a street over one of ours.'}
+];
+export const TYPES={
+ temperate:{n:'Temperate world',fert:1.25,rich:1,sea:.47,a:.9,cl:.55,col:['#0e4a5c','#4d7038','#a08a4e','#ece9de'],air:'#9fd0e0'},
+ ocean:{n:'Ocean world',fert:1.45,rich:.7,sea:.585,a:1,cl:.6,col:['#0b3f66','#4f8a63','#c8b57c','#eef0ea'],air:'#8fc8ea'},
+ jungle:{n:'Jungle world',fert:1.65,rich:.75,sea:.42,a:1,cl:.5,col:['#154a4c','#2f6b2c','#6f8a34','#c9c48a'],air:'#b4dca8'},
+ desert:{n:'Desert world',fert:.7,rich:1.25,sea:.2,a:.7,cl:.15,col:['#7a4a2c','#c08a4e','#dcb878','#f0dcb0'],air:'#f0c89a'},
+ ice:{n:'Ice world',fert:.6,rich:1,sea:.44,a:.7,cl:.35,col:['#3d7490','#b8ced8','#dfe9ec','#ffffff'],air:'#cfe6f2',sci:1.7},
+ barren:{n:'Barren world',fert:.35,rich:1.6,sea:.05,a:.12,cl:0,col:['#4a4540','#7d756b','#a59b8c','#cfc7b8'],air:'#b8b0a4'},
+ lava:{n:'Furnace world',fert:.4,rich:1.75,sea:.4,a:.6,cl:.25,col:['#ff5a1c','#3a2c2a','#5c443a','#8c6a54'],air:'#ff9a6a'},
+ gas:{n:'Gas giant',fert:.5,rich:1.5,sea:0,a:1,cl:0,col:['#a8683c','#e0b880','#f2dcb4','#7f4c34'],air:'#f2cf9c',gas:1}
 };
-export const CATS=['City','Works','Military','Landmarks','Lower city'];
-export const RELICS=['A ticket booth with one ticket left, stamped for a line that no longer exists.','A mural of the open sky, painted by someone who expected it to be covered.','A clock still keeping noon for a district nobody has seen in sunlight.','A schoolroom. The last lesson on the board is about roots.','A brass door marked Roof. It opens onto stone.','A dry fountain full of coins from four different centuries.','The first cornerstone. The date has been polished away by passing hands.','A lamplighter’s ladder, leaning on a lamp that has not gone out.','A tailor’s shop with a coat waiting to be collected.','A piano, in tune. No one will say who tunes it.','A window box, watered this morning.','A map of the city with every edge marked Unfinished.','A lift with a button for one floor higher than the building ever had.','A letter to whoever lives above: please walk softly.'];
-
-
-// Plots that touch each other, so the city spreads street by street.
-export const NEAR=PLOTS.map((a,i)=>PLOTS.map((b,j)=>[Math.hypot(a.x-b.x,a.z-b.z),j]).filter(([d,j])=>j!==i&&d<(i&&j?9.6:12)).map(q=>q[1]));
+// name, type, x, z, size, owner (-1 unclaimed, -2 independent), starting coverage
+export const WORLDS=[
+ ['Aurivane','temperate',-6,4,1.25,0,.13],['Oriel','desert',-19,-3,.85,-1,0],['Pell','ocean',4,17,.95,-1,0],['Tamber','jungle',-15,17,1,-1,0],['Lume','ice',9,-6,.8,-1,0],
+ ['Wend','barren',-3,-15,.7,-1,0],['Corriden','temperate',21,8,1,-2,.22],['Nerith','gas',-31,10,1.6,-1,0],['Ashlar','desert',-26,-18,.9,-1,0],['Sollace','temperate',12,-21,.95,-2,.2],
+ ['Brask','lava',33,-9,1.1,1,.3],['Vantry','desert',42,6,.9,1,.12],['Quillon','barren',26,-27,.75,-1,0],['Ondine','ocean',11,37,1.15,2,.28],['Kellamere','ice',-9,34,.85,2,.1],
+ ['Isaura','jungle',-46,-4,1.15,3,.3],['Morrowmere','temperate',-43,-23,1,3,.12],['Halcyon','ocean',-36,27,1,-1,0],['Dray','gas',30,26,1.5,-1,0]
+];
+export const SHIPS={
+ path:{n:'Pathfinder',cost:2,atk:0,hp:14,spd:2,land:0,d:'Fast and unarmed. Charts unknown worlds.'},
+ ark:{n:'Ark',cost:4,atk:0,hp:26,spd:1,land:0,d:'Carries settlers. Used up when it founds a colony.'},
+ lan:{n:'Lancer',cost:3,atk:3,hp:24,spd:1.35,land:1,d:'Quick escort. Cheap and good in numbers.'},
+ reg:{n:'Regent',cost:8,atk:9,hp:84,spd:1.1,land:3,need:'regent',d:'Line cruiser. The backbone of a fleet.'},
+ sov:{n:'Sovereign',cost:20,atk:27,hp:270,spd:.85,land:9,need:'sovereign',d:'A flagship the size of a district.'}
+};
+export const STATIONS={
+ yard:{n:'Shipyard',cost:4,d:'Builds ships over this world.'},
+ exch:{n:'Exchange',cost:3,d:'Trade wheel. 12 food, happier people, and envoys to independent worlds nearby.'},
+ bast:{n:'Bastion',cost:6,d:'Armed fortress. Fights anything that attacks this world.'},
+ obs:{n:'Observatory',cost:3,d:'More science, and a view of every world nearby.'},
+ halo:{n:'The Halo',cost:25,cap:1,d:'A city in a ring around the capital. 60 supply, 60 food.'}
+};
+export const POLICY={
+ focus:{n:'Purpose',o:{gro:['Growth','Cities spread twice as fast'],ind:['Industry','Twice the supply'],sci:['Science','Four times the science'],nav:['Navy','Strong garrison, cheaper ships']}},
+ land:{n:'Land',o:{gar:['Farmland','Most food. Stops at 30% built'],cit:['Cities','Balanced. Stops at 60% built'],all:['World city','No limit, very hungry. Capital only']}},
+ rule:{n:'Rule',o:{open:['Open','Happier people'],tax:['Levies','A quarter more supply, less loyalty'],mar:['Martial','Order kept by force. Hard to invade']}}
+};
+export const TECH={
+ regent:['Regent hulls','Unlocks the Regent cruiser'],arc:['Arc lances','Ships hit 25% harder'],facet:['Faceted shields','Ships take 25% more punishment'],slip:['Slipstream','Fleets travel 40% faster'],
+ farm:['Sky farms','25% more food everywhere'],forge:['Moon foundries','25% more supply everywhere'],vert:['Vertical law','Cities spread 35% faster'],ears:['Long listening','40% more science'],
+ dock:['Orbital terraces','One more station slot over every world'],corps:['Landing corps','Invasions take half the time'],voice:['Envoy college','Independent worlds join twice as fast. Rivals think better of you'],
+ sovereign:['Sovereign hulls','Unlocks the Sovereign flagship','regent'],aegis:['Aegis grid','Bastions are twice as strong'],hearth:['Common hearth','Conquered worlds settle down much faster']
+};
+export const CAST={
+ sabine:{n:'Sabine Renn',r:'Fleet captain',c:'#35597e',hair:'#8c3f2a',hat:4},
+ ilario:{n:'Ilario Morrow',r:'Master builder',c:'#b3683f',hair:'#d9d2c2',hat:2},
+ oriane:{n:'Oriane Oake',r:'Envoy',c:'#5f8f86',hair:'#5a3524',hat:1},
+ dovan:{n:'Dovan Vey',r:'Speaks for the Lower City',c:'#7a5a86',hair:'#2a2422',hat:3}
+};
+const T=(who,t)=>({who,t});
+// goal: x label, f(stats) -> [have, need], act for Show me
+export const ACTS=[
+ {t:'First light',open:[T('ilario','Three hundred years ago the sea rose, and this city climbed on its own shoulders to get clear of it. We’ve been climbing ever since. Now there’s nothing left above us but the dark.'),
+   T('sabine','Not quite dark. I count nine worlds in easy reach, and a Pathfinder fueled at the dock. Say where, and we’ll go and look.')],
+  goals:[{x:'Chart 2 unknown worlds',f:s=>[s.seen-1,2],act:'chart'},{x:'Set a purpose for Aurivane',f:s=>[s.f.policy?1:0,1],act:'policy'},{x:'Settle your first colony',f:s=>[s.worlds,2],act:'settle'}]},
+ {t:'The hungry city',open:[T('ilario','Here’s the trouble with a city the size of a world, Regent. It doesn’t grow a single turnip. Every district we add has to be fed from somewhere else.'),
+   T('dovan','People down my way eat last. So I’ll say it plainly: farm those colonies before you build another tower.')],
+  goals:[{x:'Set a colony to Farmland',f:s=>[s.f.farm?1:0,1],act:'farm'},{x:'Build an Exchange',f:s=>[s.st.exch||0,1],act:'exch'},{x:'Hold 4 worlds',f:s=>[s.worlds,4],act:'settle'},{x:'Cover 30% of Aurivane',f:s=>[s.capPct,30],act:'cap'}]},
+ {t:'Other voices',open:[T('oriane','We’re not alone out here. Three other powers, each with a capital, each quite sure the Reach belongs to them. And two small worlds that would like to belong to nobody.'),
+   T('sabine','Talk to them, by all means. I’ll be building Lancers while you do.')],
+  goals:[{x:'Meet a rival empire',f:s=>[s.met,1],act:'chart'},{x:'Sign a treaty, or win a battle',f:s=>[s.treaties+s.f.wins,1],act:'talk'},{x:'Bring in an independent world',f:s=>[s.f.indep||0,1],act:'indep'},{x:'Build a Bastion',f:s=>[s.st.bast||0,1],act:'bast'}]},
+ {t:'The Reach',open:[T('sabine','Somebody is going to run this place. I’ve seen the way the others do it.'),
+   T('oriane','There’s more than one way to take a world. But I won’t pretend you can do it all with letters.')],
+  goals:[{x:'Take a world from a rival',f:s=>[s.f.taken||0,1],act:'war'},{x:'Hold 7 worlds',f:s=>[s.worlds,7],act:'settle'},{x:'Cover 60% of Aurivane',f:s=>[s.capPct,60],act:'cap'},{x:'Make 4 discoveries',f:s=>[s.tech,4],act:'sci'}]},
+ {t:'World city',open:[T('ilario','From orbit you can’t see the old sea anymore. Give me the food and the time, and by the end there won’t be a hill or a beach on Aurivane that isn’t somebody’s street.'),
+   T('dovan','They’re saying the Lower City goes all the way round now. You can walk under the whole world and never see the sun. Don’t forget which end of it you came from.')],
+  goals:[{x:'Raise the Halo over Aurivane',f:s=>[s.st.halo||0,1],act:'halo'},{x:'Launch a Sovereign',f:s=>[s.ships.sov||0,1],act:'sov'},{x:'Cover all of Aurivane',f:s=>[s.capPct,100],act:'cap'}]},
+ {t:'The Gilded Reach',open:[T('dovan','I took the lift up, the whole way, to see it from the Halo. One city, pole to pole, all lit. My grandmother’s grandmother rowed to school.'),
+   T('sabine','One city. Now finish the map.')],
+  goals:[{x:'Hold 12 worlds',f:s=>[s.worlds,12],act:'war'},{x:'Every rival a friend, or gone',f:s=>[s.settled,3],act:'talk'}]},
+ {t:'An empire at rest',open:[T('oriane','There’s nobody left to argue with, Regent. I’m not sure what to do with my afternoons.'),T('ilario','I am. There’s always another floor.')],goals:[]}
+];
+// what a Pathfinder may find: text, then two choices with an effect name
+export const FINDS={
+ 1:{t:'Half buried in the dunes of Oriel is a ship from the first fleet, its lamps still burning. Its hold is full.',a:[['Strip it for parts','15 supply for good','sup15'],['Ask its log what it saw','A discovery is nearly finished','sci']]},
+ 5:{t:'Wend is hollow. Someone mined it long before us and left the galleries swept clean.',a:[['Move in','Colonies on barren worlds yield a third more','barren'],['Study the workings','A discovery is nearly finished','sci']]},
+ 4:{t:'Under the ice of Lume, a light answers every signal we send, always one beat late.',a:[['Keep answering','20% more science for good','lume'],['Leave it be','Rivals hear of our restraint. Relations improve','kind']]},
+ 8:{t:'Ashlar’s canyons are full of wrecks. A battle nobody remembers, and some of the hulls still hold air.',a:[['Refit two of them','Two Lancers join the fleet','lan2'],['Bury the dead','Every world’s loyalty rises','loyal']]},
+ 17:{t:'Halcyon’s sea sings at dusk. The crew has asked to stay.',a:[['Let them settle','A free colony on Halcyon','colony'],['Bring the song home','Every world’s loyalty rises','loyal']]}
+};
