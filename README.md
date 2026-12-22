@@ -1,6 +1,6 @@
 # Aurivane: The Gilded Reach
 
-An original 3D space empire game for iPad, iPhone and desktop browsers, in a futuristic art deco style. Chart unknown worlds, settle colonies, set planet policies, build stations and fleets, and trade or fight with three rival empires. Your capital can grow to cover its whole planet, but only if the rest of the empire feeds it.
+An original 3D space empire game for iPad, iPhone and desktop browsers, in a futuristic art deco style. Chart unknown worlds, settle colonies, set planet policies, build stations and fleets, upgrade a handful of named ships, and trade or fight with rival empires. Your capital can grow to cover its whole planet, but only if the rest of the empire feeds it.
 
 Play: https://elampon26.github.io/City-Builder/
 
@@ -31,6 +31,8 @@ Then open http://localhost:8000. There is no build step.
 | `js/sim.js` | Every rule: economy, fleets, battles, rivals. No drawing code |
 | `js/main.js` | Camera, panels, advisor, conversations, saving |
 | `js/space.js` | Star map, orbital view and battle scenes |
+| `js/weather.js` | Belts, moons, dust, storms, currents and the black hole |
+| `js/effects.js` | Beams, sparks, shields and explosions |
 | `js/surface.js` | City surfaces |
 | `js/planet.js` | Worlds: painted once into textures, then lit, with the city spreading over them |
 | `js/ships.js`, `js/hull.js` | Ships and stations for each empire, and their finish |
@@ -39,37 +41,45 @@ Then open http://localhost:8000. There is no build step.
 | `city/` | The original city builder |
 | `vendor/` | three.js 0.186.1 (MIT) |
 
-## Fleets and war
+## Fleets and ships
 
-- **Fleets** (top right) lists every world you own, the ships stationed there and its defense strength. "Bring ships" and "Move" send ships between worlds. The same controls are on each world's Ships tab.
-- Every settled world has guns of its own. Stationed ships and Bastions add to them.
-- Rivals gather before they attack you, and you see the target and a countdown. Only one offensive is aimed at you at a time.
-- A captured world is secure for 3 minutes. If you lose one, rivals pause and you get extra supply for 4 minutes.
-- **Menu > Rivals** sets how hard they press: calm, balanced or fierce.
+- You lead up to five fleets, not a swarm. The first is there from the start, and the rest come with new regions. Each has room for 4 ships at first and 6 at most. Sovereigns take 2 places and Meridians 3.
+- Every warship has a name and a rank, and a ship that is destroyed is gone. Pull hurt ships out one at a time, or call a full retreat, before that happens.
+- Upgrade weapons and armor (5 levels each), add one specialty and fit one rare part. Upgrades cost supply. The better ones also need salvage, which comes from battles or can be bought.
+- Each fleet has a captain with a skill that improves with victories.
+- Ship types counter each other. Lancers bring down small and large ships, Regents beat small ships and Halberds, Halberds break shields, guns and Bastions, and Sovereigns and Meridians beat anything their own size or smaller but dislike swarms.
+- Before you attack, the planner shows what defends the target and your odds. Scout first, or it can't tell you. Ships from different places arrive together.
 
-## Sectors
+## Defenses
 
-The map starts with 19 worlds. Three more sectors open at 5, 11 and 18 worlds held, adding 33 worlds, 25 of them independent. Independent worlds join by envoy (two missions at a time, sent from an Exchange nearby) or by force, and each brings a trade such as extra supply, food or science. Each outer sector is also home to a power of its own: the Patina Court, the Lamplit Order and the Crown Perpetual. Their crews are 20%, 45% and 75% stronger ship for ship, and their treaties are worth more. Every sector that opens slows the powers you already know for good.
+Each world can build a shield, guns and Monitors (defense ships that never leave). A shield protects the rest until it breaks. Rivals and independent worlds build the same things. A rival capital stays sealed while its power holds more than half of its other worlds.
 
-## Supply
+Rivals gather before they attack, and you see the target and a countdown. They grow as you do, build against the ships you rely on, and may form a league if you get far ahead. **Menu > Rivals** sets how hard they press.
 
-Supply is income. Every world you hold adds supply each minute for as long as you hold it, and the total never runs back down. Tap Supply to see what each world makes. Ships and stations use supply while they exist and give it back when they are gone.
+## Supply, belts and moons
+
+Supply is spent, not lent: ships, upgrades, stations and defenses each cost it once. It comes from worlds, and even more from asteroid belts and moons, which have no people and are easy to raid. Claim them with an Ark or take them. A moon's guns help defend its planet. Tap Supply to see every source.
+
+Pirates nest in belts and raid whatever is weakest. Clear a nest and its raids stop.
+
+## Regions and space weather
+
+The map starts with 19 worlds and grows to 115 in nine regions, opening at 5, 10, 15, 20, 26, 32, 38 and 45 worlds held. Most new worlds are independent. Each region past the first has at least one power of its own.
+
+- **Dust** halves speed, hides what is inside and stops shields.
+- **Storms** wander and burn hulls. **Wreckage** is slow and scrapes them.
+- **Currents** more than double the speed of a fleet going their way.
+- **The black hole** can't be crossed. Fleets go around.
+- Choose the safe way or the short way when you send ships. **Jump gates** skip all of it.
 
 ## Envoys and uprisings
 
-Envoys have a chance of success, shown before you send them. A refusal makes the next attempt 15 points likelier. Once you hold 8 worlds, one to three of them may break away in an uprising, about every 20 minutes on the balanced setting. Worlds with a strong ship stationed (defense 55 or more from ships) are never picked. Rivals have uprisings too.
+Envoys have a chance of success, shown before you send them. A refusal makes the next attempt 15 points likelier. Proud worlds refuse until they get what they want. Once you hold 8 worlds, one to three may break away in an uprising now and then. Worlds with strong ships or two Monitors are never picked.
 
-## Ships
+## Purposes
 
-Lancer, Regent, Halberd (triple damage to Bastions and city guns), Sovereign and Meridian. The last three need discoveries.
+City spreads three times as fast and lifts worlds nearby. Industry makes about three times the supply. Science makes seven times the science. Navy builds and upgrades ships a third cheaper, with more guns and Monitors. A red light marks a world that is waiting for orders.
 
-## Far regions
+## Older saves
 
-Three more regions open at 25, 33 and 42 worlds held, for 91 worlds in all. The Amber Drift has the Kestrel Free Port (one world) and the Sisters of Ambrel (three). The Broken Stair belongs to the Ninefold Wall and the Far Shore to the Long Regency, with five fortified worlds each, plus the one-world Hermitage.
-
-- **Jump gates** go over your capital and marked gate sites. Fleets pass between any two in 3 seconds.
-- **Platforms** depend on the kind of world. A capital can hold anything.
-- **Orders**: a red light marks a world you have just gained and not yet given a purpose.
-- **Purposes**: City spreads three times as fast and lifts worlds nearby, Industry makes about three times the supply, Science seven times the science, and Navy builds ships a third cheaper, doubles the guns and makes stationed ships fight 50% harder.
-- **Proud worlds** turn envoys away about 95% of the time until they get what they want.
-- **Gas giants** have floating cities you can visit.
+Saves from before named ships are converted when they load. The strongest ships become the new fleets, and everything else becomes defenses and upgrades. The original save is kept in browser storage as `aurivane.reach.before4`.

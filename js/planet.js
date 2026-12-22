@@ -89,7 +89,7 @@ void main(){vec3 n=normalize(p),W=normalize(w),E=normalize(e);vec4 A=textureCube
  C*=1.-m*.55;Cs*=1.-m*.55;
  vec3 warm=mix(vec3(1.,.55,.30),vec3(1.05,1.,.93),smoothstep(-.02,.36,g));
  vec3 o=c*(lit*1.28*warm*sh*(1.-Cs*.45)+vec3(.018,.026,.032)*(.4+.6*day));
- vec3 hv=normalize(sd+E);float sp=pow(max(dot(W,hv),0.),220.)*2.4+pow(max(dot(W,hv),0.),28.)*.16;o+=warm*sp*wet*shine*(1.-hot)*(1.-gas)*day*(1.-C)*sh;o+=air*.05*wet*shine*(1.-hot)*day;
+ vec3 hv=normalize(sd+E);float sp=pow(max(dot(W,hv),0.),110.)*.34+pow(max(dot(W,hv),0.),16.)*.13;o+=warm*sp*wet*shine*(1.-hot)*(1.-gas)*day*(1.-C)*sh;o+=air*.05*wet*shine*(1.-hot)*day;
  o+=ce*glow*(.03+1.25*(1.-day))*(1.-C*.5);o+=c*wet*hot*(1.4+.5*sin(t*.8+B.g*40.));
  o=mix(o,vec3(.97,.96,.94)*(max(g,0.)*1.18*warm*sh+.018),C*.92);
  float fr=1.-max(dot(W,E),0.);o=mix(o,air*warm*(day*1.05+.012),clamp(pow(fr,3.4)*1.05+pow(fr,1.4)*.10,0.,1.)*at);
