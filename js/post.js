@@ -1,6 +1,7 @@
 // Screen-space ambient shadow, sun shafts and a light grade, in one pass after the scene.
 import * as THREE from 'three';
 import {Pass,FullScreenQuad} from 'three/addons/postprocessing/Pass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 const VS='varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}';
 export class AtmospherePass extends Pass{
   constructor(){super();
@@ -43,3 +44,10 @@ void main(){vec4 c4=texture2D(tC,u);vec3 c=c4.rgb;float raw=texture2D(tD,u).r;bo
   render(R,wb,rb){this.shared.tD.value=rb.depthTexture;this.u.tC.value=rb.texture;const c=this.cam;this.shared.ip.value.copy(c.projectionMatrixInverse);this.u.vi.value.copy(c.matrixWorld);this.u.vm.value.copy(c.matrixWorldInverse);this.u.pm.value.copy(c.projectionMatrix);this.shared.pj.value=c.projectionMatrix.elements[5]*.5;
     if(this.shared.on.value){R.setRenderTarget(this.rt);this.ao.render(R)}R.setRenderTarget(this.renderToScreen?null:wb);this.mix.render(R)}
 }
+
+/* the last step: a little sharpness, tone, a warm and teal grade, darker corners, and fine grain so dark skies never band */
+export class FinishPass extends OutputPass{constructor(){super();Object.assign(this.uniforms,{px:{value:new THREE.Vector2(.001,.001)},vig:{value:.5},T:{value:0}});const m=this.material;let f=m.fragmentShader;
+  f=f.replace('uniform sampler2D tDiffuse;','uniform sampler2D tDiffuse;uniform vec2 px;uniform float vig,T;float hf(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}');
+  f=f.replace(/gl_FragColor = texture2D\( tDiffuse, vUv \);/,`gl_FragColor=texture2D(tDiffuse,vUv);{vec3 c=gl_FragColor.rgb,a=texture2D(tDiffuse,vUv+vec2(px.x,0.)).rgb,b=texture2D(tDiffuse,vUv-vec2(px.x,0.)).rgb,d=texture2D(tDiffuse,vUv+vec2(0.,px.y)).rgb,e=texture2D(tDiffuse,vUv-vec2(0.,px.y)).rgb;vec3 lo=min(c,min(min(a,b),min(d,e))),hi=max(c,max(max(a,b),max(d,e)));gl_FragColor.rgb=clamp(c+(c*4.-a-b-d-e)*.16,lo,hi);vec2 v=(vUv-.5)*vec2(1.,.92);float r=dot(v,v);gl_FragColor.rgb*=1.-vig*smoothstep(.10,.52,r);}`);
+  const i=f.lastIndexOf('}');f=f.slice(0,i)+`{vec3 c=clamp(gl_FragColor.rgb,0.,1.);float l=dot(c,vec3(.25,.62,.13));c=mix(c,c*c*(3.-2.*c),.16);c+=vec3(-.004,.006,.010)*(1.-smoothstep(0.,.42,l));c*=mix(vec3(1.),vec3(1.022,1.004,.968),smoothstep(.35,.95,l));c=mix(vec3(l),c,1.05);vec2 g=gl_FragCoord.xy+fract(T)*61.7;float n=hf(g)+hf(g+17.3)-1.;gl_FragColor.rgb=c+n*(.0045+.010*(1.-l)*smoothstep(0.,.25,l));}\n}`;m.fragmentShader=f;m.needsUpdate=true}
+  setSize(w,h){this.uniforms.px.value.set(1/w,1/h)}}

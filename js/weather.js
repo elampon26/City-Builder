@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import * as M from './sim.js';
 import {ZONES,SITES,EMPIRES} from './data.js';
 import {U} from './material.js';
-import {sunDir} from './planet.js';
+import {sunDir,shareNoise} from './planet.js';
 const PI=Math.PI,seed=n=>{let s=n*7919+13;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
 /* ── rock ── */
 const hash=(x,y,z)=>{const s=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-Math.floor(s)},sm=t=>t*t*(3-2*t);
@@ -28,9 +28,9 @@ class Rocks{constructor(sc,geo,cap,mat=stone){const g=geo.clone();this.a=new THR
   begin(){this.n=0}add(m,ax,w,c=1){if(this.n>=this.cap)return;const i=this.n++;this.m.setMatrixAt(i,m);this.a.setXYZW(i,ax.x,ax.y,ax.z,w);this.m.instanceColor.setXYZ(i,c,c*.985,c*.96)}
   end(){this.m.count=this.n;this.m.visible=this.n>0;this.m.instanceMatrix.needsUpdate=this.a.needsUpdate=this.m.instanceColor.needsUpdate=true}}
 /* ── a block of tiling noise, shared by every cloud ── */
-let tex3=null,ND=null;function noise3(){if(tex3)return tex3;const N=48,d=new Uint8Array(N*N*N*2),lat=(q,s)=>{const L=new Float32Array(q*q*q),r=seed(s);for(let i=0;i<L.length;i++)L[i]=r();return(x,y,z)=>{x*=q;y*=q;z*=q;const X=x|0,Y=y|0,Z=z|0,a=sm(x-X),b=sm(y-Y),c=sm(z-Z),g=(i,j,k)=>L[((X+i)%q)+((Y+j)%q)*q+((Z+k)%q)*q*q],l=(p,q2,t)=>p+(q2-p)*t;return l(l(l(g(0,0,0),g(1,0,0),a),l(g(0,1,0),g(1,1,0),a),b),l(l(g(0,0,1),g(1,0,1),a),l(g(0,1,1),g(1,1,1),a),b),c)}};
+let tex3=null,ND=null;export function noise3(){if(tex3)return tex3;const N=48,d=new Uint8Array(N*N*N*2),lat=(q,s)=>{const L=new Float32Array(q*q*q),r=seed(s);for(let i=0;i<L.length;i++)L[i]=r();return(x,y,z)=>{x*=q;y*=q;z*=q;const X=x|0,Y=y|0,Z=z|0,a=sm(x-X),b=sm(y-Y),c=sm(z-Z),g=(i,j,k)=>L[((X+i)%q)+((Y+j)%q)*q+((Z+k)%q)*q*q],l=(p,q2,t)=>p+(q2-p)*t;return l(l(l(g(0,0,0),g(1,0,0),a),l(g(0,1,0),g(1,1,0),a),b),l(l(g(0,0,1),g(1,0,1),a),l(g(0,1,1),g(1,1,1),a),b),c)}};
   const A=[lat(4,1),lat(8,2),lat(16,3),lat(24,4)],B=[lat(6,5),lat(12,6),lat(24,7)];let i=0;for(let z=0;z<N;z++)for(let y=0;y<N;y++)for(let x=0;x<N;x++){const u=x/N,v=y/N,w=z/N;const a=A[0](u,v,w)*.5+A[1](u,v,w)*.27+A[2](u,v,w)*.15+A[3](u,v,w)*.08,b=B.reduce((s,f,j)=>s+(1-Math.abs(f(u,v,w)*2-1))*[.55,.3,.15][j],0);d[i++]=a*255;d[i++]=b*255}
-  ND=d;tex3=new THREE.Data3DTexture(d,N,N,N);tex3.format=THREE.RGFormat;tex3.minFilter=tex3.magFilter=THREE.LinearFilter;tex3.wrapS=tex3.wrapT=tex3.wrapR=THREE.RepeatWrapping;tex3.unpackAlignment=1;tex3.needsUpdate=true;return tex3}
+  ND=d;tex3=new THREE.Data3DTexture(d,N,N,N);tex3.format=THREE.RGFormat;tex3.minFilter=tex3.magFilter=THREE.LinearFilter;tex3.wrapS=tex3.wrapT=tex3.wrapR=THREE.RepeatWrapping;tex3.unpackAlignment=1;tex3.needsUpdate=true;shareNoise.value=tex3;return tex3}
 export const Qual={steps:{value:14}};
 /* read the noise block the way the graphics chip does */
 const NQ=[0,0];const smp=(x,y,z)=>{const N=48,w=v=>{v=(v-Math.floor(v))*N-.5;return v<0?v+N:v};x=w(x);y=w(y);z=w(z);const X=x|0,Y=y|0,Z=z|0,a=x-X,b=y-Y,c=z-Z,X1=(X+1)%N,Y1=(Y+1)%N*N,Z1=(Z+1)%N*N*N,Y0=Y*N,Z0=Z*N*N;for(let k=0;k<2;k++){const g=(i)=>ND[i*2+k],l=(p,q,t)=>p+(q-p)*t;NQ[k]=l(l(l(g(X+Y0+Z0),g(X1+Y0+Z0),a),l(g(X+Y1+Z0),g(X1+Y1+Z0),a),b),l(l(g(X+Y0+Z1),g(X1+Y0+Z1),a),l(g(X+Y1+Z1),g(X1+Y1+Z1),a),b),c)/255}return NQ};
@@ -111,5 +111,5 @@ let near=null,nearK='';export function openSite(scene,s){near??={r:[new Rocks(sc
   if(nearK===s.id)return;nearK=s.id;const belt=s.k==='belt',r=seed(s.id*3);for(const q of near.r)q.begin();near.big.begin();near.moon.begin();
   if(belt){near.big.add(m4.compose(v1.set(-1.5,-1.2,0),q4.setFromEuler(new THREE.Euler(.3,s.id,0)),v2.setScalar(5.6)),ax.set(.15,1,.1),.012,1.15);for(let i=0;i<330;i++){const u=r()*2-1,a=(r()-.5)*2.4,R=11+r()*26,y=(r()+r()-1)*7;if(R<20&&Math.abs(y)<3&&r()<.7)continue;v1.set(Math.sin(a+PI*(i%3===0?1:0))*R,y,Math.cos(a+PI*(i%3===0?1:0))*R*.9);if(v1.z>12&&v1.z<27&&Math.abs(v1.x)<9&&Math.abs(v1.y-2)<4)continue;near.r[i&1].add(m4.compose(v1,q4.setFromEuler(new THREE.Euler(r()*6,r()*6,r()*6)),v2.setScalar(.08+1.5*Math.pow(r(),5)+.25*r())),ax.set(r()-.5,r()-.5,r()-.5),(r()-.5)*.3,.8+r()*.5)}}
   else near.moon.add(m4.compose(v1.set(0,0,0),q4.setFromEuler(new THREE.Euler(s.id,s.id*2,0)),v2.setScalar(9.4)),ax.set(.1,1,.15),.012,1.3);
-  for(const q of near.r){q.end();q.m.visible=true}near.big.end();near.moon.end();near.big.m.visible=belt;near.moon.m.visible=!belt}
+  for(const q of near.r){q.end();q.m.visible=true}near.big.end();near.moon.end();near.big.m.visible=belt;near.moon.m.visible=!belt;near.big.m.castShadow=near.big.m.receiveShadow=near.moon.m.castShadow=near.moon.m.receiveShadow=true}
 export const rockThumb=(scene,s)=>{const q=new Rocks(scene,s.k==='moon'?rock(21,14,1,34):rock(40,9,0,20),1);q.begin();q.add(m4.compose(v1.set(0,0,0),q4.setFromEuler(new THREE.Euler(.3+s.id,s.id*2.1,0)),v2.setScalar(s.k==='moon'?1.05:.92)),ax.set(0,1,0),0,1.35);q.end();return q.m};
