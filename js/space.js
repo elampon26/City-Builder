@@ -1,6 +1,6 @@
 // The star map and the view over a single planet, including battles.
 import * as THREE from 'three';
-import {EMPIRES,TYPES,SHIPS} from './data.js';
+import {EMPIRES,TYPES,SHIPS,WORLDS,SECTORS} from './data.js';
 import * as M from './sim.js';
 import {U} from './material.js';
 import {hull} from './hull.js';
@@ -44,38 +44,44 @@ const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=25
 const star=(s,k=1)=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,blending:THREE.AdditiveBlending,depthWrite:false,color:new THREE.Color(k,k*.86,k*.66)}));m.scale.setScalar(s);return m};
 
 /* ───────── The star map ───────── */
+const NW=WORLDS.length;
 export const sector=new THREE.Scene();lights(sector);
-const nodes=[],SB=new Fleet(sector,.34),ln=line(sector,220);export let floor;
+const nodes=[],SB=new Fleet(sector,.34),ln=line(sector,420);export let floor;
 export const rad=w=>(w.type==='gas'?1.5:1.25)*Math.sqrt(w.size);
 export const lift=w=>1.7+((w.id*37)%7)*.22;
-const uni={nd:{value:[]},cs:{value:EMPIRES.map(e=>new THREE.Color(e.c))},t:U.uT,sel:{value:new THREE.Vector3(0,0,-1)}};
+const uni={nd:{value:[]},cs:{value:EMPIRES.map(e=>new THREE.Color(e.c))},t:U.uT,nn:{value:0},sel:{value:new THREE.Vector3(0,0,-1)}};
+function addNode(w){const o=w.id>=19,g=new THREE.Group(),m=new THREE.Mesh(new THREE.SphereGeometry(rad(w),o?44:56,o?28:36),planetMat(w,bake(w,o?144:192)));g.position.set(w.x,lift(w),w.z);g.add(m);const a=new THREE.Mesh(new THREE.SphereGeometry(rad(w)*1.14,28,18),airMat(w));g.add(a);if(ringed(w)){const r=new THREE.Mesh(new THREE.RingGeometry(1.45,2.2,72,1),ringMat(w));r.scale.setScalar(rad(w));r.rotation.set(1.25,.3,0);g.add(r);m.material.uniforms.ring.value=1;m.material.uniforms.rn.value.set(0,0,1).applyEuler(r.rotation)}
+    const s=star(3.4,1.5);s.position.copy(sunDir).multiplyScalar(4.4);s.position.y+=.3;g.add(s);sector.add(g);nodes.push({g,m,a,w});}
 export function makeSector(){
-  for(const w of M.S.w){const g=new THREE.Group(),m=new THREE.Mesh(new THREE.SphereGeometry(rad(w),56,36),planetMat(w,bake(w,192)));g.position.set(w.x,lift(w),w.z);g.add(m);const a=new THREE.Mesh(new THREE.SphereGeometry(rad(w)*1.14,28,18),airMat(w));g.add(a);if(ringed(w)){const r=new THREE.Mesh(new THREE.RingGeometry(1.45,2.2,72,1),ringMat(w));r.scale.setScalar(rad(w));r.rotation.set(1.25,.3,0);g.add(r);m.material.uniforms.ring.value=1;m.material.uniforms.rn.value.set(0,0,1).applyEuler(r.rotation)}
-    const s=star(3.4,1.5);s.position.copy(sunDir).multiplyScalar(4.4);s.position.y+=.3;g.add(s);sector.add(g);nodes.push({g,m,a,w});uni.nd.value.push(new THREE.Vector4())}
-  const VS='varying vec2 u;varying vec2 w;void main(){u=uv;w=(uv-.5)*vec2(130.,-130.);gl_Position=vec4(position.xy,0.,1.);}';
-  terr={rt:new THREE.WebGLRenderTarget(2048,2048,{depthBuffer:false,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,anisotropy:8}),s:new THREE.Scene(),c:new THREE.OrthographicCamera(-1,1,1,-1,0,1),k:''};
-  terr.s.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:uni,depthTest:false,depthWrite:false,vertexShader:VS,fragmentShader:`varying vec2 w;uniform vec4 nd[19];uniform vec3 cs[4];
-void main(){vec2 p=w;float I[5];vec2 G[5];for(int i=0;i<5;i++){I[i]=0.;G[i]=vec2(0.);}for(int i=0;i<19;i++){if(nd[i].z<-.5)continue;vec2 q=p-nd[i].xy;float d=dot(q,q)+7.,v=nd[i].w/d;vec2 g=-2.*q*v/d;int o=int(nd[i].z+.5);for(int k=0;k<4;k++)if(k==o){I[k]+=v;G[k]+=g;}}
+  for(let i=0;i<NW;i++)uni.nd.value.push(new THREE.Vector4());
+  for(const w of M.S.w)addNode(w);
+  const VS='varying vec2 u;varying vec2 w;void main(){u=uv;w=(uv-.5)*vec2(208.,-208.);gl_Position=vec4(position.xy,0.,1.);}';
+  terr={rt:new THREE.WebGLRenderTarget(3072,3072,{depthBuffer:false,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,anisotropy:8}),s:new THREE.Scene(),c:new THREE.OrthographicCamera(-1,1,1,-1,0,1),k:''};
+  terr.s.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:uni,depthTest:false,depthWrite:false,vertexShader:VS,fragmentShader:`varying vec2 w;uniform vec4 nd[${NW}];uniform int nn;uniform vec3 cs[4];
+void main(){vec2 p=w;float I[5];vec2 G[5];for(int i=0;i<5;i++){I[i]=0.;G[i]=vec2(0.);}for(int i=0;i<${NW};i++){if(i>=nn)break;vec2 q=p-nd[i].xy;float d=dot(q,q)+7.,v=nd[i].w/d;vec2 g=-2.*q*v/d;int o=int(nd[i].z+.5);for(int k=0;k<4;k++)if(k==o){I[k]+=v;G[k]+=g;}}
  int A=0;for(int k=1;k<4;k++)if(I[k]>I[A])A=k;float a=I[A],e=(a-1.)/max(length(G[A]),1e-3);for(int k=0;k<4;k++)if(k!=A)e=min(e,(a-I[k])/max(length(G[A]-G[k]),1e-3));vec3 c=A==0?cs[0]:A==1?cs[1]:A==2?cs[2]:cs[3];
  float s=.07,L=smoothstep(.13+s,.13-s,abs(e-.16)),L2=smoothstep(.045+s,.045-s,abs(e-.62))*.55,f=smoothstep(-s,s,e);float tick=smoothstep(.09,.03,abs(fract((p.x+p.y)*.5)-.5))*smoothstep(3.4,.62,e)*step(.62,e);
  gl_FragColor=vec4(c*max(max(L,L2)*.95,f*(.030+.10*tick+.10*smoothstep(3.,0.,e))),1.);}`})));
-  floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200).rotateX(-PI/2),new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{...uni,T:{value:terr.rt.texture}},vertexShader:'varying vec2 w;void main(){w=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-   fragmentShader:`varying vec2 w;uniform sampler2D T;uniform vec3 sel;uniform float t;void main(){vec3 o=texture2D(T,clamp(vec2(w.x/130.+.5,.5-w.y/130.),0.,1.)).rgb*step(max(abs(w.x),abs(w.y)),65.);vec2 q=w-vec2(-6.,4.);float R=length(q),x=fwidth(R/12.),A=atan(q.y,q.x+1e-4)*5.7296,af=fwidth(A);float fd=1.-smoothstep(55.,98.,R);
+  floor=new THREE.Mesh(new THREE.PlaneGeometry(330,330).rotateX(-PI/2),new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{...uni,T:{value:terr.rt.texture}},vertexShader:'varying vec2 w;void main(){w=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+   fragmentShader:`varying vec2 w;uniform sampler2D T;uniform vec3 sel;uniform float t;void main(){vec3 o=texture2D(T,clamp(vec2(w.x/208.+.5,.5-w.y/208.),0.,1.)).rgb*step(max(abs(w.x),abs(w.y)),104.);vec2 q=w-vec2(-6.,4.);float R=length(q),x=fwidth(R/12.),A=atan(q.y,q.x+1e-4)*5.7296,af=fwidth(A);float fd=1.-smoothstep(80.,155.,R);
     o+=vec3(.30,.52,.50)*.085*smoothstep(x*1.5,0.,abs(fract(R/12.+.5)-.5))*fd;if(af<.5)o+=vec3(.30,.52,.50)*.04*smoothstep(af*1.5,0.,abs(fract(A)-.5))*smoothstep(6.,20.,R)*fd;
     if(sel.z>0.){vec2 s=w-sel.xy;float d=length(s),an=atan(s.y,s.x+1e-4)+t*.25;float tk=smoothstep(.06,.02,abs(fract(an*3.8197)-.5)*d*.26);o+=vec3(1.,.80,.50)*(smoothstep(.055,.015,abs(d-3.3))*1.3+smoothstep(.03,.008,abs(d-3.62))*.6+tk*step(3.62,d)*step(d,3.62+(fract(an*.95493)<.125?.65:.3))*.9);}
     gl_FragColor=vec4(o,1.);}`}));floor.renderOrder=-1;sector.add(floor);
   /* an engraved brass ring under each world, one mesh for all */
-  rings=new THREE.InstancedMesh(new THREE.RingGeometry(2.22,2.3,96).rotateX(-PI/2),new THREE.MeshBasicMaterial({transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}),38);rings.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(114),3);rings.frustumCulled=false;sector.add(rings)}
+  rings=new THREE.InstancedMesh(new THREE.RingGeometry(2.22,2.3,96).rotateX(-PI/2),new THREE.MeshBasicMaterial({transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}),NW*2);rings.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(NW*6),3);rings.frustumCulled=false;sector.add(rings)}
 let terr=null,rings=null;
-export function territory(R){const S=M.S,k=S.w.map(w=>w.owner+(w.seen?'s':'')+Math.round(w.c*25)).join();if(k===terr.k)return;terr.k=k;let i=0;for(const w of S.w){const o=w.seen||w.owner===0?w.owner:-1;uni.nd.value[w.id].set(w.x,w.z,o<0?-1:o,o<0?0:42+w.c*w.size*40);const c=col(w.seen?w.owner:-1),d=w.seen?.62:.18;for(const s of[1,1.34]){m4.makeScale(s,1,s).setPosition(w.x,.02,w.z);rings.setMatrixAt(i,m4);rings.instanceColor.setXYZ(i++,c[0]*d/s/s,c[1]*d/s/s,c[2]*d/s/s)}}rings.instanceMatrix.needsUpdate=rings.instanceColor.needsUpdate=true;R.setRenderTarget(terr.rt);R.render(terr.s,terr.c);R.setRenderTarget(null)}
+export function territory(R){const S=M.S,k=S.w.map(w=>w.owner+(w.seen?'s':'')+Math.round(w.c*(w.owner<0?0:16))).join();if(k===terr.k)return;terr.k=k;let i=0,n=0;for(const w of S.w){const o=w.seen||w.owner===0?w.owner:-1;if(o>=0)uni.nd.value[n++].set(w.x,w.z,o,42+w.c*w.size*40);const c=col(w.seen?w.owner:-1),d=w.seen?.62:.18;for(const s of[1,1.34]){m4.makeScale(s,1,s).setPosition(w.x,.02,w.z);rings.setMatrixAt(i,m4);rings.instanceColor.setXYZ(i++,c[0]*d/s/s,c[1]*d/s/s,c[2]*d/s/s)}}uni.nn.value=n;rings.count=i;rings.instanceMatrix.needsUpdate=rings.instanceColor.needsUpdate=true;R.setRenderTarget(terr.rt);R.render(terr.s,terr.c);R.setRenderTarget(null)}
 const m4=new THREE.Matrix4(),qx=new THREE.Quaternion(),v1=new THREE.Vector3(),v2=new THREE.Vector3(),v3=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0),FX=new THREE.Vector3(1,0,0);
 const pose=(p,dir,s,roll=0)=>{const x=v2.copy(dir).normalize(),z=v3.crossVectors(x,UP).normalize(),y=new THREE.Vector3().crossVectors(z,x);m4.makeBasis(x,y,z);if(roll)m4.multiply(new THREE.Matrix4().makeRotationX(roll));m4.scale(new THREE.Vector3(s,s,s));m4.setPosition(p);return m4};
 export const biggest=s=>['sov','reg','lan','ark','path'].find(k=>s[k]);
 const SZ={sov:.13,reg:.19,lan:.34,ark:.24,path:.34};
 export const fleetPos=(f,o=new THREE.Vector3())=>{const a=M.W(f.at);if(f.to<0){const n=nodes[a.id],an=f.o*1.6+U.uT.value*.16+a.id,r=rad(a)+1.15+f.o*.12;return o.set(a.x+Math.cos(an)*r,lift(a)+.15,a.z+Math.sin(an)*r)}const b=M.W(f.to),k=f.k*f.k*(3-2*f.k);return o.set(a.x+(b.x-a.x)*k,lift(a)+(lift(b)-lift(a))*k+Math.sin(k*PI)*1.6,a.z+(b.z-a.z)*k)};
 const known=f=>f.o===0||M.W(f.at).seen||(f.to>=0&&M.W(f.to).seen);
+/* faint points of light where a sector is still closed */
+let hz=null;function haze(){hz??=WORLDS.map((w,i)=>{if(i<19)return null;const q=star(1.5,.42);q.position.set(w[2],2.2,w[3]);sector.add(q);return q});for(let i=19;i<NW;i++)hz[i].visible=i>=M.S.w.length}
 export function drawSector(dt,ui){
-  const S=M.S;for(const n of nodes){const w=n.w=S.w[nodes.indexOf(n)];n.m.rotation.y+=dt*.05;setCity(n.m.material,w,n.m);n.m.material.uniforms.dim.value=w.seen?1:.12;n.a.visible=!!w.seen;}
+  const S=M.S;if(nodes.length<S.w.length)addNode(S.w[nodes.length]);haze();
+  for(let i=0;i<nodes.length;i++){const n=nodes[i],w=S.w[i];n.g.visible=!!w;if(!w)continue;n.w=w;n.m.rotation.y+=dt*.05;setCity(n.m.material,w,n.m);n.m.material.uniforms.dim.value=w.seen?1:.12;n.a.visible=!!w.seen;}
   uni.sel.value.set(ui.sel>=0?S.w[ui.sel].x:0,ui.sel>=0?S.w[ui.sel].z:0,ui.sel>=0?1:-1);
   SB.begin();const L=[];
   for(const f of S.fl){if(!known(f))continue;const k=biggest(f.ships);if(!k)continue;fleetPos(f,v1);const c=col(f.o);
@@ -133,4 +139,8 @@ const b0=u=>u.ph+U.uT.value*.1;
 /* pictures of each ship and station for the panels */
 export function thumbs(R,out,worlds){const s=new THREE.Scene();lights(s);s.environment=sector.environment;s.environmentIntensity=.8;const c=new THREE.PerspectiveCamera(22,1.5,.1,400);R.setPixelRatio(1);R.setSize(264,176,false);R.setClearColor(0,0);
   for(const k of['path','ark','lan0','reg0','sov0','yard','exch','bast','obs','halo']){const b=new Batch(s,geo(k),hull,1);b.begin();b.mat4(m4.identity(),COL[0],.3,1);b.end();b.geo.computeBoundingSphere();const r=b.geo.boundingSphere.radius*(k==='halo'?.80:['yard','exch','bast','obs'].includes(k)?.80:.66),o=b.geo.boundingSphere.center,st=['yard','exch','bast','obs','halo'].includes(k);c.position.set(o.x+r*(st?2.6:2.7),o.y+r*(k==='halo'?2.7:1.7),o.z+r*(st?4:3.7));c.lookAt(o);R.clear();R.render(s,c);out[k.replace('0','')]=R.domElement.toDataURL('image/png');s.remove(b.mesh)}
-  R.setSize(150,150,false);c.aspect=1;c.updateProjectionMatrix();for(const n of nodes){const m=n.m.clone();m.position.set(0,0,0);s.add(m);const a=n.a.clone();a.position.set(0,0,0);s.add(a);const r=rad(n.w);n.m.material.uniforms.dim.value=1;n.m.material.uniforms.th.value=-1;c.position.set(r*1.2,r*1.3,r*6);c.lookAt(0,0,0);R.clear();R.render(s,c);worlds[n.w.id]=R.domElement.toDataURL('image/png');s.remove(m,a)}}
+faces={s,c,worlds};for(const n of nodes)face(R,n)}
+let faces=null;function face(R,n){const{s,c,worlds}=faces;R.setPixelRatio(1);R.setSize(150,150,false);R.setClearColor(0,0);c.aspect=1;c.updateProjectionMatrix();const m=n.m.clone();m.position.set(0,0,0);s.add(m);const a=n.a.clone();a.position.set(0,0,0);s.add(a);const r=rad(n.w);n.m.material.uniforms.dim.value=1;n.m.material.uniforms.th.value=-1;c.position.set(r*1.2,r*1.3,r*6);c.lookAt(0,0,0);R.clear();R.render(s,c);worlds[n.w.id]=R.domElement.toDataURL('image/png');s.remove(m,a)}
+export const grow=()=>{while(nodes.length<M.S.w.length)addNode(M.S.w[nodes.length]);nodes.forEach((n,i)=>{if(M.S.w[i])n.w=M.S.w[i]});haze()};
+/* any world on the map that has no picture yet */
+export const faceless=()=>faces?nodes.filter(n=>n.w&&!faces.worlds[n.w.id]):[];export const faceAll=R=>{for(const n of faceless())face(R,n)};

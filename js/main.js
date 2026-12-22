@@ -4,7 +4,7 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
-import {EMPIRES,TYPES,SHIPS,STATIONS,POLICY,TECH,CAST,ACTS,FINDS,GRADE} from './data.js';
+import {EMPIRES,TYPES,SHIPS,STATIONS,POLICY,TECH,CAST,ACTS,FINDS,GRADE,SECTORS,TRADES} from './data.js';
 import * as M from './sim.js';
 import {U} from './material.js';
 import {AtmospherePass} from './post.js';
@@ -41,13 +41,13 @@ function go(v,id=here,over={}){
     Object.assign(Q,{x:0,z:0},SPOT[v],over);if(v==='sector'){Q.x=w.x;Q.z=w.z;if(from!=='sector')Q.d=over.d||26;rp.scene=X.sector}
     if(v==='planet'){X.openPlanet(w);rp.scene=X.over;sel=id;if(from==='surface'&&here===id&&id===was)Q.d=over.d||17}if(v==='surface'){rp.scene=F.ground;sel=id;F.openSurface(w);Q.d=over.d||F.span(w);Q.pit=.36}
     Object.assign(V,Q);V.d*=v==='sector'?.8:from==='sector'||v==='surface'?1.35:.85;document.body.dataset.view=v;if(TOUCH&&(v==='surface')!==(from==='surface'))size();lastSheet='';ladder();sheet();$('fade').style.opacity=0;swap=false},260)}
-function zoom(f,cx,cy){const L=LIM[view],o=Q.d;Q.d*=f;
+function zoom(f,cx,cy){LIM.sector[1]=[165,190,215,235][M.S.sec];const L=LIM[view],o=Q.d;Q.d*=f;
   if(view==='sector'&&Q.d<L[0]){const w=near();if(w&&w.seen)go('planet',w.id);Q.d=L[0]}
   else if(view==='planet'){if(Q.d>L[1])go('sector',here);else if(Q.d<L[0]&&!watch){if(canLand(W(here)))go('surface');}}
   else if(view==='surface'&&Q.d>L[1])go('planet',here);
   Q.d=cl(Q.d,watch?6:L[0],L[1]);if(cx!==undefined&&view!=='planet'){const k=(1-Q.d/o)*o/Q.d;pan((Wd/2-cx)*k,(Hd/2-cy)*k)}}
 const near=()=>M.S.w.slice().sort((a,b)=>Math.hypot(a.x-Q.x,a.z-Q.z)-Math.hypot(b.x-Q.x,b.z-Q.z))[0];
-function pan(dx,dy){if(view==='planet')return turn(-dx*.004,dy*.004);const k=Q.d*2*Math.tan(cam.fov*PI/360)/Hd,c=Math.cos(Q.yaw),s=Math.sin(Q.yaw),f=dy*k/Math.max(.4,Math.sin(Q.pit));Q.x+=-dx*k*c-f*s;Q.z+=dx*k*s-f*c;const m=view==='sector'?62:170,r=Math.hypot(Q.x,Q.z);if(r>m){Q.x*=m/r;Q.z*=m/r}}
+function pan(dx,dy){if(view==='planet')return turn(-dx*.004,dy*.004);const k=Q.d*2*Math.tan(cam.fov*PI/360)/Hd,c=Math.cos(Q.yaw),s=Math.sin(Q.yaw),f=dy*k/Math.max(.4,Math.sin(Q.pit));Q.x+=-dx*k*c-f*s;Q.z+=dx*k*s-f*c;const m=view==='sector'?[66,88,104,112][M.S.sec]:170,r=Math.hypot(Q.x,Q.z);if(r>m){Q.x*=m/r;Q.z*=m/r}}
 function turn(a,p){Q.yaw+=a;const L=LIM[view];Q.pit=cl(Q.pit+p,L[2],L[3])}
 const ptr=new Map();let moved=0,pinch=null,tapT=0;
 canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY,b:e.button});if(ptr.size===1){moved=0;tapT=performance.now()}else moved=99;pinch=null});
@@ -89,14 +89,14 @@ const war1=f=>Object.fromEntries(Object.entries(f.ships).filter(([k])=>SHIPS[k].
 const sg=n=>(n<0?'−':'+')+Math.abs(Math.round(n));
 const people=()=>{let p=0;for(const w of M.mine())p+=w.c*w.size*(w.pol.land==='all'?1.6:1)*62;return p<1?(p*1000|0)+' million':p.toFixed(1)+' billion'};
 const arc=(r,k,c='')=>`<circle r="${r}" pathLength="100" stroke-dasharray="${cl(k*100,0,100).toFixed(1)} 100" ${c}/>`;
-function plate(){const e=M.econ[0],p=M.S.prog[0]/M.need(0),h=`<div class="who"><b>${people()} people</b><small>${e.worlds} world${e.worlds>1?'s':''}, fleet ${Math.round(e.pow)}</small></div>
+function plate(){const e=M.econ[0],tr=Math.round(M.S.trend||0),p=M.S.prog[0]/M.need(0),h=`<div class="who"><b>${people()} people</b><small>${e.worlds} world${e.worlds>1?'s':''}, fleet ${Math.round(e.pow)}</small></div>
 <button class="m ${e.food<0?'low':''}" data-m="food">${I.food}<span>Food<b>${sg(e.food)}</b></span></button>
 <button class="crest" data-m="cap" aria-label="Aurivane is ${M.S.stats.capPct}% city"><svg viewBox="-60 -60 120 120" aria-hidden="true"><g class="rays">${Array.from({length:17},(_,i)=>`<path d="M0-47V-${i%4===0?58:i%2?51:54}" transform="rotate(${(i-8)*10})"/>`).join('')}</g><circle r="42" class="bed"/><g transform="rotate(-90)">${arc(36,1,'class="tr"')}${arc(36,M.S.stats.capPct/100,'class="val"')}</g></svg><b class="${M.S.stats.capPct>99?'full':''}">${M.S.stats.capPct}<i>%</i></b><small>Aurivane</small></button>
-<button class="m ${e.free<0?'low':''}" data-m="sup">${I.sup}<span>Supply<b>${e.free<0?'−'+-e.free:e.free}<i>&nbsp;free</i></b></span></button>
+<button class="m ${e.free<0?'low':''}" data-m="sup">${I.sup}<span>Supply${tr?` <em class="tr ${tr<0?'dn':''}">${sg(tr)}/min</em>`:''}<b>${e.free<0?'−'+-e.free:e.free}<i>&nbsp;free</i></b></span></button>
 <button class="m" data-m="sci">${I.sci}<span>Discovery<b>${Math.floor(cl(p,0,1)*100)}%</b></span></button>`;if(h!==lastPlate)patch($('plate'),lastPlate=h)}
-$('plate').onclick=e=>{const k=e.target.closest('[data-m]')?.dataset.m,q=M.econ[0];if(k==='cap')return focus(0);if(k)toast({food:'Farms on your worlds, less what your cities eat. Below zero, no city grows. Rich soil makes all the difference.',sup:`Your worlds can support ${q.sup|0} supply. Ships and stations use ${q.used}. Nothing to save up: if it’s free, you can build now.`,sci:'Fills up from science. Each time it does, you choose a discovery.'}[k],5200)};
-function goal(){const a=ACTS[Math.min(M.S.act,ACTS.length-1)],h=`<small>Act ${M.S.act+1}</small><b>${a.t}</b>`+(a.goals.length?a.goals.map((g,i)=>{const[x,n]=g.f(M.S.stats),d=M.S.done[i];return`<button class="g ${d?'ok':''}" data-g="${i}"><i></i><span>${g.x}</span>${!d&&n>1?`<em>${Math.min(x,n)}/${n}</em>`:''}</button>`}).join(''):'<p>No orders left to give. The Reach is yours to shape.</p>');if(h!==lastGoal)patch($('goal'),lastGoal=h)}
-$('goal').onclick=e=>{const b=e.target.closest('[data-g]');if(b&&!talking&&!M.S.done[+b.dataset.g])show(M.goals()[+b.dataset.g].act)};
+$('plate').onclick=e=>{const k=e.target.closest('[data-m]')?.dataset.m,q=M.econ[0];if(k==='cap')return focus(0);if(k)toast({food:'Farms on your worlds, less what your cities eat. Below zero, no city grows. Rich soil makes all the difference.',sup:`Your worlds make ${q.sup|0} supply${q.levy?`, ${q.levy} of it the emergency levy`:''}. Ships and stations use ${q.used}, so ${q.free} is free to build with now. ${Math.abs(q.aim+q.levy-q.sup)<2?'Every world adds more as it builds up.':q.aim>q.sup-q.levy?`It is climbing toward ${q.aim|0}.`:`It is easing down toward ${q.aim|0}.`}`,sci:'Fills up from science. Each time it does, you choose a discovery.'}[k],6500)};
+function goal(){const a=ACTS[Math.min(M.S.act,ACTS.length-1)],h=`<small>Act ${M.S.act+1}</small><b>${a.t}</b>`+(a.goals.length?a.goals.map((g,i)=>{const[x,n]=g.f(M.S.stats),d=M.S.done[i];return`<button class="g ${d?'ok':''}" data-g="${i}"><i></i><span>${g.x}</span>${!d&&n>1?`<em>${Math.min(x,n)}/${n}</em>`:''}</button>`}).join(''):'<p>No orders left to give. The Reach is yours to shape.</p>')+(M.nextSector()?`<button class="g nx" data-nx><i></i><span>${M.nextSector().n} opens</span><em>${Math.min(M.S.stats.worlds,M.nextSector().need)}/${M.nextSector().need} worlds</em></button>`:'');if(h!==lastGoal)patch($('goal'),lastGoal=h)}
+$('goal').onclick=e=>{if(e.target.closest('[data-nx]')&&!talking)return show('sector');const b=e.target.closest('[data-g]');if(b&&!talking&&!M.S.done[+b.dataset.g])show(M.goals()[+b.dataset.g].act)};
 function top(){$('pace').innerHTML=[[0,'Pause'],[1,'1×'],[2,'2×'],[4,'4×']].map(([v,n])=>`<button data-v="${v}" class="${M.S.speed===v?'on':''}">${n}</button>`).join('')}
 $('pace').onclick=e=>{const v=e.target.dataset?.v;if(v!==undefined){M.S.speed=+v;top()}};
 function ladder(){const i=sel>=0?sel:here;patch($('views'),[['sector','Map'],['planet','Orbit'],['surface','Surface']].map(([v,n])=>`<button data-v="${v}" class="${view===v?'on':''}" aria-label="${n}" ${v==='surface'&&!canLand(W(i))||v==='planet'&&!W(i).seen?'disabled':''}>${I[v]}<span>${n}</span></button>`).join(''))}
@@ -115,7 +115,7 @@ function sheet(){
   else if(!w.seen){const c=coming('path',w.id);h=`<header><i class="orb"></i><div><h2>Unknown world</h2><p>A faint light, not on any chart.</p></div></header><div class="row">${c?`<p>Your Pathfinder arrives in ${Math.ceil((1-c.k)*c.dur)} seconds.</p>`:btn('scout',where('path',w.id)?'Send a Pathfinder':'Build and send a Pathfinder','pri')}</div>`}
   else{
     const y=o>=0?M.yields(w):null,st=o===0?(w.fresh?'Newly taken. ':'')+(w.loy<35?'Close to revolt':w.loy<55?'Uneasy':w.loy<75?'Settled':'Loyal'):o>0?EMPIRES[o].n+(M.atWar(0,o)?', at war with you':M.trades(0,o)?', trade partner':M.pacted(0,o)?', pact signed':''):o===-2?'Independent':'Unclaimed';
-    const y0=o===0?y:null;h=`<header><i class="orb" style="background-image:url(${WI[w.id]||''})">${w.c>0?`<svg viewBox="-50 -50 100 100"><g transform="rotate(-90)">${arc(47,w.c)}</g></svg>`:''}</i><div><h2>${w.n}</h2><p>${t.n}. ${st}.${w.c>0?` ${Math.max(1,Math.floor(w.c*100))}% city.`:''}${(w.safe||0)>M.S.t&&o>=0?` Secure for ${mmss(w.safe-M.S.t)}.`:''}</p></div><dl><div><dt>Soil</dt><dd>${pips(M.soil(w))}<em>${GRADE[M.soil(w)]}</em></dd></div><div><dt>Ore</dt><dd>${pips(M.ore(w))}<em>${GRADE[M.ore(w)]}</em></dd></div></dl>${y0?`<ul><li>${I.food}<b>${sg(y0.food)}</b></li><li>${I.sup}<b>${sg(y0.sup)}</b></li><li>${I.sci}<b>${sg(y0.sci)}</b></li></ul>`:''}</header>`;
+    const y0=o===0?y:null;h=`<header><i class="orb" style="background-image:url(${WI[w.id]||''})">${w.c>0?`<svg viewBox="-50 -50 100 100"><g transform="rotate(-90)">${arc(47,w.c)}</g></svg>`:''}</i><div><h2>${w.n}</h2><p>${t.n}. ${st}.${w.c>0?` ${Math.max(1,Math.floor(w.c*100))}% city.`:''}${(w.safe||0)>M.S.t&&o>=0?` Secure for ${mmss(w.safe-M.S.t)}.`:''}${w.tr&&o<=0&&o!==-1?` ${TRADES[w.tr].n}: ${o===0&&TRADES[w.tr].lan?'three Lancers joined you':TRADES[w.tr].d}.`:''}</p></div><dl><div><dt>Soil</dt><dd>${pips(M.soil(w))}<em>${GRADE[M.soil(w)]}</em></dd></div><div><dt>Ore</dt><dd>${pips(M.ore(w))}<em>${GRADE[M.ore(w)]}</em></dd></div></dl>${y0?`<ul><li>${I.food}<b>${sg(y0.food)}</b></li><li>${I.sup}<b>${sg(y0.sup)}</b></li><li>${I.sci}<b>${sg(y0.sci)}</b></li></ul>`:''}</header>`;
     if(o===0&&M.S.plan?.w===w.id)h+=`<div class="row warn"><p>${EMPIRES[M.S.plan.o].n} attacks in ${mmss(M.S.plan.at-M.S.t)}. Defense here is ${esc(M.guard(w))}${M.S.fl.some(f=>!f.o&&f.to===w.id)?', with ships on the way':''}.</p>${btn('bring','Station ships here','bad')}</div>`;
     if(o===0&&w.unrest>0)h+=`<div class="row warn"><p>In revolt. It breaks away in ${mmss(90-w.unrest)} unless a warship or Bastion arrives.</p>${btn('bring','Station ships here','bad')}</div>`;
     if(b)h+=`<div class="row"><p>A battle is being fought overhead.</p>${btn('watch','Watch the battle','pri')}</div>`;
@@ -129,7 +129,7 @@ function sheet(){
         <p>Defense <b>${esc(M.guard(w))}</b>: ships ${esc(f?M.power(f.ships,0):0)}, city guns ${esc(g)}${bp?`, Bastions ${esc(bp)}`:''}</p></div><div class="acts">${btn('bring','Bring ships here','pri')}${f?btn('send','Move ships away'):''}</div></div>`;
         h+=w.st.includes('yard')?'<div class="cards">'+Object.entries(SHIPS).map(([k,s])=>{const no=M.canBuild(w,k);return card(k,s.n,s.need&&!M.has(0,s.need)?'Not discovered':s.cost+' supply','sh',no?'no':'',s.d)}).join('')+'</div>':`<p class="sub">Ships are built at worlds with a Shipyard, then stationed wherever you need them.</p>`}}
     if(o===-1){const c=coming('ark',w.id);h+=`<div class="row">${c?`<p>Settlers arrive in ${Math.ceil((1-c.k)*c.dur)} seconds.</p>`:btn('settle',where('ark',w.id)?'Settle with an Ark':'Build an Ark and settle','pri')+btn('fleet','Send ships')}</div>`}
-    if(o===-2&&!b){const no=M.envoyOk(w);h+=`<div class="row">${w.env?`<p>Envoys are at work: ${Math.floor(w.join||0)}%.</p><div class="bar"><s style="width:${w.join||0}%"></s></div>`:btn('envoy','Send envoys','pri')}${btn('attack','Take by force')}</div>`+(no&&!w.env?`<p class="sub">${no}</p>`:'')}
+    if(o===-2&&!b){const no=M.envoyOk(w);h+=`<div class="row">${w.env?`<p>Envoys are at work: ${Math.floor(w.join||0)}%.</p><div class="bar"><s style="width:${w.join||0}%"></s></div>`:btn('envoy','Send envoys','pri')}${btn('attack','Take by force')}</div>`+(M.guard(w)>0&&!w.env?`<p class="sub">Defense ${esc(M.guard(w))}. Joining by envoy takes about ${Math.ceil(100/(M.has(0,'voice')?2.2:1.1))} seconds, and keeps the city whole.</p>`:'')+(no&&!w.env?`<p class="sub">${no}</p>`:'')}
     if(o>0&&!b)h+=`<div class="row"><p>Guard strength ${esc(M.guard(w))}. Your fleets: ${esc(M.econ[0].pow)}.</p>${btn('talk','Talk to them')}${btn('attack',M.atWar(0,o)?'Attack':'Attack, and declare war','bad')}</div>`}
   h=`<button class="x" data-a="x" aria-label="Close">×</button>`+h;e.hidden=false;if(h!==lastSheet){lastSheet=h;patch(e,h)}}
 const card=(k,n,s,g,c,d)=>`<button class="card ${c}" data-${g}="${k}"><img src="${TH[k]||''}" alt=""><b>${n}</b><small>${s}</small><span>${d}</span></button>`;
@@ -202,10 +202,15 @@ $('talk').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.datas
 function title(a,b){const e=$('title');e.innerHTML=`<small>${a}</small><b>${b}</b>`;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),3300)}
 function act(){const S=M.S;S.stage='intro';S.done=[];const a=ACTS[S.act];title('Act '+(S.act+1),a.t);goal();setTimeout(()=>talk(a.open,()=>{S.stage='play';save()}),1300)}
 function chatter(){const S=M.S;if(talking||swap||watch||!$('menu').hidden)return;
+  if(S.newSec){const k=S.newSec;S.newSec=0;opened(k);return}
   if(S.hello?.length){const o=S.hello.shift(),E=EMPIRES[o];chime(2);talk([{p:{n:E.lead,r:E.n,c:E.coat,hair:E.hair,hat:E.hat},t:E.hi}]);return}
   if(S.ask!==null){const q=FINDS[S.ask];chime(2);talk([{who:'sabine',t:q.t}],null,{q:'What do we do?',a:q.a,f:i=>{M.find(i)}});return}
   if(S.offer){const o=S.offer.o,E=EMPIRES[o],k=S.offer.k;if(S.dead[o]||(k==='peace')!==M.atWar(0,o)){S.offer=null;return}talk([{p:{n:E.lead,r:E.n,c:E.coat,hair:E.hair,hat:E.hat},t:{peace:'This has gone on long enough. Call your ships home, and I’ll do the same.',tr:'We have things you need, and I suspect it runs the other way too. Shall we open the lanes?',pact:'I’d sooner not keep a fleet on your border. Put it in writing and I won’t have to.'}[k]}],null,{q:{peace:'Make peace?',tr:'Open trade?',pact:'Sign the pact?'}[k],a:[['Agree',{peace:'The war ends. Fleets go home',tr:'10 food and 10 supply for you',pact:'Neither side attacks the other'}[k]],['Refuse','They will remember it']],f:i=>M.answer(!i)})}}
 
+/* a new sector joins the map: prepare its worlds behind a fade, then show it */
+function opened(k){const q=SECTORS[k];$('fade').style.opacity=1;setTimeout(()=>{try{X.grow();X.faceAll(R)}finally{size()}
+  if(view!=='sector'){view='sector';document.body.dataset.view='sector';rp.scene=X.sector;watch=null}send=bring=null;sel=-1;Object.assign(Q,{x:q.x,z:q.z,d:88,yaw:.2,pit:.85});Object.assign(V,Q,{d:125});lastSheet='';ladder();sheet();$('fade').style.opacity=0;title('A new sector',q.n);chime(2);
+  setTimeout(()=>talk(q.t.map((t,i)=>({who:i?'oriane':'sabine',t})),save),1500)},280)}
 /* ───────── The advisor ───────── */
 let adv=null;
 function advise(){const S=M.S,e=M.econ[0];let a=null;
@@ -225,6 +230,7 @@ $('need').onclick=e=>{if(e.target.closest('button')){adv?.f();lastNeed='';advise
 function discover(){const c=M.choices();if(!c.length)return M.S.ready=0;talk([],null,{q:'Your scholars have finished. What should they bring you?',a:c.map(k=>[TECH[k][0],TECH[k][1]]),f:i=>{M.learn(c[i]);chime(2);toast(`${TECH[c[i]][0]}: ${TECH[c[i]][1]}.`,4200)}})}
 const closest=f=>M.S.w.filter(f).sort((a,b)=>Math.min(...M.mine().map(q=>M.dist(q,a)))-Math.min(...M.mine().map(q=>M.dist(q,b))))[0];
 function show(a){const S=M.S,open=(i,t)=>{tab=t||tab;focus(i)};
+  if(a==='sector'){const n=M.nextSector();if(!n)return;if(view!=='sector')go('sector',0);pick(-1);Object.assign(Q,{x:n.x*.8,z:n.z*.8,d:95});return toast(`${n.n} opens once you hold ${n.need} worlds. You hold ${S.stats.worlds}. Settle, send envoys or conquer to get there.`,5200)}
   if(a==='chart'){const w=closest(w=>!w.seen&&!coming('path',w.id));return w?focus(w.id,40):toast('Every world is charted.')}
   if(a==='settle'){const w=M.S.w.filter(w=>w.seen&&w.owner===-1&&!coming('ark',w.id)).sort((a,b)=>M.soil(b)*1.3+M.ore(b)-M.soil(a)*1.3-M.ore(a))[0];return w?focus(w.id,40):show('chart')}
   if(a==='policy')return open(0,'pol');if(a==='cap'){open(0,'pol');return toast(W(0).pol.focus!=='gro'?'Set its purpose to Growth to spread faster.':'It is spreading. More food and higher loyalty help.',4000)}
@@ -237,9 +243,11 @@ function show(a){const S=M.S,open=(i,t)=>{tab=t||tab;focus(i)};
   if(a==='war'){const w=M.S.w.filter(w=>w.seen&&w.owner>0).sort((a,b)=>M.guard(a)-M.guard(b))[0];return w?focus(w.id,40):show('chart')}}
 
 /* ───────── Labels on the map ───────── */
-const LB=M.S?[]:[];function labels(){const L=$('labels');if(!LB.length)for(let i=0;i<19;i++){const d=document.createElement('div');L.append(d);LB.push(d)}
-  if(view!=='sector'){L.hidden=true;return}L.hidden=false;const far=V.d>105;for(const w of M.S.w){const d=LB[w.id];pv.set(w.x,X.lift(w)-X.rad(w)-.35,w.z).project(cam);if(pv.z>1||Math.abs(pv.x)>1.1||Math.abs(pv.y)>1.1){d.style.display='none';continue}d.style.display='';d.style.transform=`translate(-50%,0) translate(${((pv.x*.5+.5)*Wd).toFixed(1)}px,${((.5-pv.y*.5)*Hd).toFixed(1)}px)`;
-    const my=M.at(w,0).reduce((a,f)=>a+M.power(f.ships,0),0),b=M.S.ba.some(b=>b.w===w.id),h=!w.seen?'?':`<b style="color:${w.owner>=0?EMPIRES[w.owner].c:w.owner===-2?'#d9d2c2':'#9fb0a8'}">${w.n}</b>${far?'':b?'<small class="hot">Battle</small>':M.S.plan?.w===w.id&&w.owner===0?`<small class="hot">Attack in ${mmss(M.S.plan.at-M.S.t)}</small>`:w.owner===0?`<small class="${my||w.st.includes('bast')?'':'gr'}">${my?`Ships ${M.at(w,0).reduce((a,f)=>a+M.count(f),0)}, d`:'No ships, d'}efense ${esc(M.guard(w))}</small>`:my?`<small>Fleet ${esc(my)}</small>`:w.owner>0?`<small>Guard ${esc(M.guard(w))}</small>`:w.owner===-1&&V.d<60?`<small class="gr">Soil ${M.soil(w)}, ore ${M.ore(w)}</small>`:''}`;if(d._h!==h)d.innerHTML=d._h=h}}
+const LB=[],SL=[];function labels(){const L=$('labels');while(LB.length<M.S.w.length){const d=document.createElement('div');L.append(d);LB.push(d)}
+  if(view!=='sector'){L.hidden=true;return}L.hidden=false;const far=V.d>105;for(let i=M.S.w.length;i<LB.length;i++)LB[i].style.display='none';
+  SECTORS.forEach((q,i)=>{if(!i)return;let d=SL[i];if(!d){d=SL[i]=document.createElement('div');d.className='sec';L.append(d)}pv.set(q.x,1,q.z).project(cam);const shut=i>M.S.sec,on=shut&&pv.z<1&&Math.abs(pv.x)<1.05&&Math.abs(pv.y)<1.05;d.style.display=on?'':'none';if(!on)return;d.style.transform=`translate(-50%,-50%) translate(${((pv.x*.5+.5)*Wd).toFixed(1)}px,${((.5-pv.y*.5)*Hd).toFixed(1)}px)`;const h=`<b>${q.n}</b>${shut?`<small>${i===M.S.sec+1?`Opens at ${q.need} worlds`:'Beyond reach for now'}</small>`:''}`;if(d._h!==h)d.innerHTML=d._h=h});
+  for(const w of M.S.w){const d=LB[w.id];pv.set(w.x,X.lift(w)-X.rad(w)-.35,w.z).project(cam);if(pv.z>1||Math.abs(pv.x)>1.1||Math.abs(pv.y)>1.1){d.style.display='none';continue}d.style.display='';d.style.transform=`translate(-50%,0) translate(${((pv.x*.5+.5)*Wd).toFixed(1)}px,${((.5-pv.y*.5)*Hd).toFixed(1)}px)`;
+    const my=M.at(w,0).reduce((a,f)=>a+M.power(f.ships,0),0),b=M.S.ba.some(b=>b.w===w.id),h=!w.seen?'?':`<b style="color:${w.owner>=0?EMPIRES[w.owner].c:w.owner===-2?'#d9d2c2':'#9fb0a8'}">${w.n}</b>${far?'':b?'<small class="hot">Battle</small>':M.S.plan?.w===w.id&&w.owner===0?`<small class="hot">Attack in ${mmss(M.S.plan.at-M.S.t)}</small>`:w.owner===0?`<small class="${my||w.st.includes('bast')?'':'gr'}">${my?`Ships ${M.at(w,0).reduce((a,f)=>a+M.count(f),0)}, d`:'No ships, d'}efense ${esc(M.guard(w))}</small>`:my?`<small>Fleet ${esc(my)}</small>`:w.owner>0?`<small>Guard ${esc(M.guard(w))}</small>`:w.owner===-2?`<small class="gr">Independent${w.env?`, ${Math.floor(w.join||0)}%`:''}</small>`:w.owner===-1&&V.d<60?`<small class="gr">Soil ${M.soil(w)}, ore ${M.ore(w)}</small>`:''}`;if(d._h!==h)d.innerHTML=d._h=h}}
 
 /* ───────── Main loop ───────── */
 let last=0,q4=0,sv=0,fr=0,ft=16,slowT=0,stopped=false;
