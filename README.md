@@ -46,3 +46,9 @@ Then open http://localhost:8000. There is no build step.
 - Rivals gather before they attack you, and you see the target and a countdown. Only one offensive is aimed at you at a time.
 - A captured world is secure for 3 minutes. If you lose one, rivals pause and you get extra supply for 4 minutes.
 - **Menu > Rivals** sets how hard they press: calm, balanced or fierce.
+
+## Sectors
+
+The map starts with 19 worlds. Three more sectors open at 5, 11 and 18 worlds held, adding 33 worlds, 25 of them independent. Independent worlds join by envoy (two missions at a time, sent from an Exchange nearby) or by force, and each brings a trade such as extra supply, food or science. Every sector that opens slows the rival empires for good. Rivals stay out of a new sector for 7 minutes and never hold more than two worlds in one.
+
+Supply builds up steadily on every world you hold, and changes ease in rather than jumping. The number beside Supply shows how fast it is moving.
