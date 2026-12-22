@@ -1,5 +1,6 @@
 // Empire rules. No drawing here, so it can be tested on its own.
-import {EMPIRES,TYPES,WORLDS,SHIPS,STATIONS,TECH,ACTS,FINDS} from './data.js';
+import {EMPIRES,TYPES,WORLDS,SHIPS,STATIONS,TECH,ACTS,FINDS,SOIL,ORE,GROUND} from './data.js';
+export const soil=w=>GROUND[w.id]?.soil??TYPES[w.type].soil,ore=w=>GROUND[w.id]?.ore??TYPES[w.type].ore;
 export let S=null;
 const R=Math.random,cl=(v,a,b)=>Math.min(b,Math.max(a,v)),pick=a=>a[R()*a.length|0];
 export const news=[];               // messages for the interface: {m, w, k}
@@ -29,10 +30,10 @@ export const at=(w,o)=>S.fl.filter(f=>f.at===w.id&&f.to<0&&(o===undefined||f.o==
 
 /* ── economy: capacities, never a pile of coins to wait for ── */
 export let econ=[];
-export function yields(w){const t=ty(w),p=w.pol,a=w.c*w.size*100,o=w.owner,lo=.5+w.loy/200,B=o===0?S.bonus:{};
+export function yields(w,p=w.pol){const t=ty(w),a=w.c*w.size*100,o=w.owner,lo=.5+w.loy/200,B=o===0?S.bonus:{};
   return{
-    food:a*t.fert*({gar:2,cit:.85,all:.1}[p.land])*(has(o,'farm')?1.25:1)*lo-a*({gar:.3,cit:.75,all:1.35}[p.land])+(w.st.includes('exch')?12:0)+(w.st.includes('halo')?60:0)+(isCap(w)?16:3),
-    sup:(a*t.rich*(p.focus==='ind'?.62:.3)*(p.rule==='tax'?1.25:1)*(B.barren&&w.type==='barren'?1.33:1)*(has(o,'forge')?1.25:1)*lo)+(isCap(w)?17:2)+(w.st.includes('halo')?60:0),
+    food:a*SOIL[soil(w)]*({gar:1.75,cit:.62,all:.06}[p.land])*(has(o,'farm')?1.25:1)*lo-a*({gar:.3,cit:.75,all:1.8}[p.land])+(w.st.includes('exch')?12:0)+(w.st.includes('halo')?60:0)+(isCap(w)?22:2),
+    sup:(a*ORE[ore(w)]*(p.focus==='ind'?.62:.3)*(p.rule==='tax'?1.25:1)*(B.barren&&w.type==='barren'?1.33:1)*(has(o,'forge')?1.25:1)*lo)+(isCap(w)?17:2)+(w.st.includes('halo')?60:0),
     sci:a*(t.sci||1)*(p.focus==='sci'?1:.22)*(has(o,'ears')?1.4:1)*(B.lume?1.2:1)*lo+(w.st.includes('obs')?9:0)}}
 export function tally(){
   econ=EMPIRES.map((e,o)=>{const q={food:0,sup:0,sci:0,used:0,worlds:0,cov:0,pow:0,ships:{},st:{}};for(const w of mine(o)){const y=yields(w);q.food+=y.food;q.sup+=y.sup;q.sci+=y.sci;q.worlds++;for(const s of w.st){q.used+=STATIONS[s].cost;q.st[s]=(q.st[s]||0)+1}}
@@ -46,7 +47,7 @@ const drop=(L,a,b)=>{const i=L.findIndex(p=>p.includes(a)&&p.includes(b));if(i>=
 export const landCap=w=>({gar:.3,cit:.6,all:1})[w.pol.land];
 export function rate(w){ // coverage gained per second
   const e=econ[w.owner];if(!e)return 0;const c=w.c/landCap(w);if(c>=1)return 0;
-  return .00019*(isCap(w)?2.7:1.5)*(w.pol.focus==='gro'?2:1)*(has(w.owner,'vert')?1.35:1)*(.3+w.loy/110)*(e.food<0?.0:1)*(1.12-Math.pow(c,3))*(w.owner?1:1.05)}
+  return .00019*(isCap(w)?2.7:1.5)*(w.pol.focus==='gro'?2:1)*(isCap(w)?1:.55+.17*soil(w))*(has(w.owner,'vert')?1.35:1)*(.3+w.loy/110)*(e.food<0?.0:1)*(1.12-Math.pow(c,3))*(w.owner?1:1.05)}
 
 /* ── orders ── */
 export const eta=(f,to,ships=f.ships)=>{const sp=Math.min(...Object.keys(ships).filter(k=>ships[k]>0).map(k=>SHIPS[k].spd));return 3+dist(W(f.at),W(to))/(2.1*sp*(has(f.o,'slip')?1.4:1))};

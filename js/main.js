@@ -4,38 +4,43 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
-import {EMPIRES,TYPES,SHIPS,STATIONS,POLICY,TECH,CAST,ACTS,FINDS} from './data.js';
+import {EMPIRES,TYPES,SHIPS,STATIONS,POLICY,TECH,CAST,ACTS,FINDS,GRADE} from './data.js';
 import * as M from './sim.js';
 import {U} from './material.js';
 import {AtmospherePass} from './post.js';
 import {portrait} from './portrait.js';
 import * as X from './space.js';
+import {setRenderer} from './planet.js';
+import {studio} from './hull.js';
 import * as F from './surface.js';
 const $=i=>document.getElementById(i),PI=Math.PI,cl=(v,a,b)=>Math.min(b,Math.max(a,v)),KEY='aurivane.reach.v1',W=M.W;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(M.S))}catch{}};
 
 /* ───────── Renderer ───────── */
+const TOUCH=navigator.maxTouchPoints>1;
 const canvas=$('view'),R=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});
 R.toneMapping=THREE.NeutralToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;R.shadowMap.autoUpdate=false;
 const cam=new THREE.PerspectiveCamera(40,1,.3,3000),comp=new EffectComposer(R,new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:4,depthTexture:new THREE.DepthTexture(4,4,THREE.UnsignedIntType)})),rp=new RenderPass(X.sector,cam),atm=new AtmospherePass(),bloom=new UnrealBloomPass(new THREE.Vector2(4,4),.4,.6,1);
+{const f=bloom.setSize.bind(bloom);bloom.setSize=(w,h)=>f(w*.5,h*.5)}
 atm.cam=cam;comp.addPass(rp);comp.addPass(atm);comp.addPass(bloom);comp.addPass(new OutputPass());
+let view='sector';
 let pr=1,Wd=1,Hd=1,cheap=0;
-function size(){Wd=innerWidth;Hd=innerHeight;R.setPixelRatio(pr);R.setSize(Wd,Hd,false);comp.setPixelRatio(pr);comp.setSize(Wd,Hd);cam.aspect=Wd/Hd;cam.fov=Wd<Hd?54:40;cam.updateProjectionMatrix()}
+function size(){Wd=innerWidth;Hd=innerHeight;const q=view==='surface'&&TOUCH&&!M.S?.gfx?Math.min(pr,1):pr;R.setPixelRatio(q);R.setSize(Wd,Hd,false);comp.setPixelRatio(q);comp.setSize(Wd,Hd);cam.aspect=Wd/Hd;cam.fov=Wd<Hd?54:40;cam.updateProjectionMatrix()}
 addEventListener('resize',size);
-function gfx(){const g=M.S.gfx||0,d=devicePixelRatio||1;cheap=0;atm.shared.on.value=g===2?0:1;U.uRoom.value=g===2?0:1;pr=g===1?Math.min(d,2):g===2?1:Math.min(d,1.5);size()}
+function gfx(){const g=M.S.gfx||0,d=devicePixelRatio||1;cheap=half=0;atm.shared.on.value=g===2?0:1;U.uRoom.value=g===2?0:1;pr=g===1?Math.min(d,2):g===2?1:Math.min(d,TOUCH?1.25:1.5);size()}
 
 /* ───────── Views: the Reach, a planet, its surface ───────── */
-let view='sector',here=0,swap=false,sel=-1,watch=null;
+let here=0,swap=false,sel=-1,watch=null;
 const V={x:-6,z:4,d:52,yaw:.35,pit:.75},Q={...V},LIM={sector:[13,150,.18,1.5],planet:[13.4,64,-1.3,1.3],surface:[16,430,.05,1.45]};
 const SPOT={sector:{d:52,yaw:.35,pit:.75},planet:{d:34,yaw:.28,pit:.22},surface:{d:150,yaw:.6,pit:.26}};
 const canLand=w=>w.seen&&w.c>0&&w.type!=='gas';
 function go(v,id=here,over={}){
   if(swap)return;const w=W(id);if(v==='planet'&&!w.seen)return toast('Nobody has charted that world yet.');if(v==='surface'&&!canLand(w))return toast(w.type==='gas'?'There is no ground on a gas giant.':'There is no city here to visit yet.');
   if(v===view&&(v==='sector'||id===here)){Object.assign(Q,over);return}
-  swap=true;$('fade').style.opacity=1;setTimeout(()=>{const from=view;view=v;here=id;watch=null;
+  swap=true;$('fade').style.opacity=1;setTimeout(()=>{const from=view,was=here;view=v;here=id;watch=null;
     Object.assign(Q,{x:0,z:0},SPOT[v],over);if(v==='sector'){Q.x=w.x;Q.z=w.z;if(from!=='sector')Q.d=over.d||26;rp.scene=X.sector}
-    if(v==='planet'){X.openPlanet(w);rp.scene=X.over;sel=id;if(from==='surface')Q.d=over.d||17}if(v==='surface'){rp.scene=F.ground;sel=id;F.openSurface(w);Q.d=over.d||F.span(w);Q.pit=.36}
-    Object.assign(V,Q);V.d*=v==='sector'?.8:from==='sector'||v==='surface'?1.35:.85;document.body.dataset.view=v;lastSheet='';ladder();sheet();$('fade').style.opacity=0;swap=false},260)}
+    if(v==='planet'){X.openPlanet(w);rp.scene=X.over;sel=id;if(from==='surface'&&here===id&&id===was)Q.d=over.d||17}if(v==='surface'){rp.scene=F.ground;sel=id;F.openSurface(w);Q.d=over.d||F.span(w);Q.pit=.36}
+    Object.assign(V,Q);V.d*=v==='sector'?.8:from==='sector'||v==='surface'?1.35:.85;document.body.dataset.view=v;if(TOUCH&&(v==='surface')!==(from==='surface'))size();lastSheet='';ladder();sheet();$('fade').style.opacity=0;swap=false},260)}
 function zoom(f,cx,cy){const L=LIM[view],o=Q.d;Q.d*=f;
   if(view==='sector'&&Q.d<L[0]){const w=near();if(w&&w.seen)go('planet',w.id);Q.d=L[0]}
   else if(view==='planet'){if(Q.d>L[1])go('sector',here);else if(Q.d<L[0]&&!watch){if(canLand(W(here)))go('surface');}}
@@ -65,20 +70,35 @@ function camera(dt){tilt+=(($('sheet').hidden?.12:1)-tilt)*Math.min(1,dt*4);
   cam.near=view==='surface'?1.2:.3;cam.far=view==='surface'?3000:900;cam.position.copy(T).add(D);if(view==='surface')cam.position.y=Math.max(3.5,cam.position.y);cam.updateProjectionMatrix();cam.lookAt(T);cam.updateMatrixWorld()}
 
 /* ───────── Panels ───────── */
-const TH={};let tab='pol',send=null,lastSheet='',lastGoal='',lastNeed='',lastPlate='';
+function patch(el,html){const t=document.createElement('template');t.innerHTML=html;sync(el,t.content)}
+function sync(a,b){const A=[...a.childNodes],B=[...b.childNodes];for(let i=0;i<Math.max(A.length,B.length);i++){const x=A[i],y=B[i];if(!y){x.remove();continue}if(!x){a.append(y);continue}
+  if(x.nodeType!==y.nodeType||x.nodeName!==y.nodeName||x.nodeType===1&&key(x)!==key(y)){x.replaceWith(y);continue}
+  if(x.nodeType===3){if(x.data!==y.data)x.data=y.data;continue}for(const q of[...x.attributes])if(!y.hasAttribute(q.name)&&q.name!=='data-sure')x.removeAttribute(q.name);for(const q of y.attributes)if(x.getAttribute(q.name)!==q.value)x.setAttribute(q.name,q.value);sync(x,y)}}
+const key=e=>['a','st','sh','p','t','g','n','f','m','v'].map(k=>e.dataset?.[k]??'').join('|');
+const ico=(p,v=24)=>`<svg viewBox="0 0 ${v} ${v}" aria-hidden="true">${p}</svg>`;
+const I={food:ico('<path d="M12 21V8M12 12c-4 0-5.500-2.500-5.500-5 3 0 5.500 1.500 5.500 5zM12 12c4 0 5.500-2.500 5.500-5-3 0-5.500 1.500-5.500 5zM12 17.500c-4 0-5.500-2-5.500-4.500 3 0 5.500 1.500 5.500 4.500zM12 17.500c4 0 5.500-2 5.500-4.500-3 0-5.500 1.500-5.500 4.500zM12 7c-1.500-1.500-1.500-3.500 0-5 1.500 1.500 1.500 3.500 0 5z"/>'),
+  sup:ico('<path d="M12 2.500l8.200 4.750v9.500L12 21.500l-8.200-4.750v-9.500zM3.800 7.250L12 12l8.200-4.750M12 12v9.500"/>'),sci:ico('<circle cx="12" cy="12" r="2.200"/><ellipse cx="12" cy="12" rx="9.500" ry="3.800"/><ellipse cx="12" cy="12" rx="9.500" ry="3.800" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9.500" ry="3.800" transform="rotate(120 12 12)"/>'),
+  sector:ico('<circle cx="12" cy="12" r="2"/><circle cx="4.500" cy="6.500" r="1.600"/><circle cx="19.500" cy="8" r="1.600"/><circle cx="7" cy="19.500" r="1.600"/><path d="M5.900 7.500L10.400 10.900M13.900 11.400l4.100-2.800M11.100 13.900l-3.300 4.200"/>'),planet:ico('<circle cx="12" cy="12" r="5.500"/><path d="M7 14.500c-3 1.700-4.700 3.200-4.200 4 .8 1.400 6.900-1 13.200-4.700S26 6.500 21.200 5.500c-1-.2-2.800.3-4.900 1.200"/>'),surface:ico('<path d="M2.500 21h19M5 21v-8h3.500v8M10.200 21V7l1.800-4.500L13.800 7v14M15.500 21V11H19v10M12 10v.01M12 13.500v.01M12 17v.01"/>'),
+  soil:'<svg class="pip" viewBox="0 0 10 10"><path d="M5 .5L9.500 5 5 9.500.5 5z"/></svg>'};
+const pips=n=>`<span class="pips" aria-label="${n} of 5">${[1,2,3,4,5].map(i=>`<i class="${i<=n?'on':''}">${I.soil}</i>`).join('')}</span>`;
+const TH={},WI={};let tab='pol',send=null,lastSheet='',lastGoal='',lastNeed='',lastPlate='';
 let tT;function toast(m,ms=3000){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),ms)}
 let ac;function chime(k){if(!M.S.snd)return;try{ac??=new(window.AudioContext||webkitAudioContext)();ac.resume();[[392],[196,294,392],[392,494,587,784],[147,139]][k].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.09;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.09,t+.01);g.gain.exponentialRampToValueAtTime(.0004,t+1.1);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+1.2)})}catch{}}
 const sg=n=>(n<0?'−':'+')+Math.abs(Math.round(n));
 const people=()=>{let p=0;for(const w of M.mine())p+=w.c*w.size*(w.pol.land==='all'?1.6:1)*62;return p<1?(p*1000|0)+' million':p.toFixed(1)+' billion'};
-function plate(){const e=M.econ[0],h=`<h1>Aurivane</h1><p>${people()} people, ${e.worlds} world${e.worlds>1?'s':''}</p>
-<button class="m ${e.food<0?'low':''}" data-m="food"><span>Food</span><b>${sg(e.food)}</b></button><button class="m ${e.free<0?'low':''}" data-m="sup"><span>Supply</span><b>${Math.max(0,e.free)} free</b><i><s style="width:${cl(e.used/Math.max(1,e.sup)*100,0,100)}%"></s></i></button><button class="m" data-m="sci"><span>Discovery</span><b>${Math.floor(cl(M.S.prog[0]/M.need(0),0,1)*100)}%</b><i><s style="width:${cl(M.S.prog[0]/M.need(0)*100,0,100)}%"></s></i></button>`;if(h!==lastPlate){$('plate').innerHTML=lastPlate=h;$('goal').style.top=$('plate').offsetTop+$('plate').offsetHeight+8+'px'}}
-$('plate').onclick=e=>{const k=e.target.closest('[data-m]')?.dataset.m,q=M.econ[0];if(k)toast({food:'Farms on your worlds, less what your cities eat. Below zero, no city grows.',sup:`Your worlds can support ${q.sup|0} supply. Ships and stations use ${q.used}. Nothing to save up: if it’s free, you can build now.`,sci:'Fills up from science. Each time it does, you choose a discovery.'}[k],5200)};
-function goal(){const a=ACTS[Math.min(M.S.act,ACTS.length-1)],h=`<small>Act ${M.S.act+1}</small><b>${a.t}</b>`+(a.goals.length?a.goals.map((g,i)=>{const[x,n]=g.f(M.S.stats),d=M.S.done[i];return`<button class="g ${d?'ok':''}" data-g="${i}"><i></i><span>${g.x}</span>${!d&&n>1?`<em>${Math.min(x,n)}/${n}</em>`:''}</button>`}).join(''):'<p>No orders left to give. The Reach is yours to shape.</p>');if(h!==lastGoal)$('goal').innerHTML=lastGoal=h}
+const arc=(r,k,c='')=>`<circle r="${r}" pathLength="100" stroke-dasharray="${cl(k*100,0,100).toFixed(1)} 100" ${c}/>`;
+function plate(){const e=M.econ[0],p=M.S.prog[0]/M.need(0),h=`<div class="who"><b>${people()} people</b><small>${e.worlds} world${e.worlds>1?'s':''}, fleet ${Math.round(e.pow)}</small></div>
+<button class="m ${e.food<0?'low':''}" data-m="food">${I.food}<span>Food<b>${sg(e.food)}</b></span></button>
+<button class="crest" data-m="cap" aria-label="Aurivane is ${M.S.stats.capPct}% city"><svg viewBox="-60 -60 120 120" aria-hidden="true"><g class="rays">${Array.from({length:17},(_,i)=>`<path d="M0-47V-${i%4===0?58:i%2?51:54}" transform="rotate(${(i-8)*10})"/>`).join('')}</g><circle r="42" class="bed"/><g transform="rotate(-90)">${arc(36,1,'class="tr"')}${arc(36,M.S.stats.capPct/100,'class="val"')}</g></svg><b class="${M.S.stats.capPct>99?'full':''}">${M.S.stats.capPct}<i>%</i></b><small>Aurivane</small></button>
+<button class="m ${e.free<0?'low':''}" data-m="sup">${I.sup}<span>Supply<b>${e.free<0?'−'+-e.free:e.free}<i>&nbsp;free</i></b></span></button>
+<button class="m" data-m="sci">${I.sci}<span>Discovery<b>${Math.floor(cl(p,0,1)*100)}%</b></span></button>`;if(h!==lastPlate)patch($('plate'),lastPlate=h)}
+$('plate').onclick=e=>{const k=e.target.closest('[data-m]')?.dataset.m,q=M.econ[0];if(k==='cap')return focus(0);if(k)toast({food:'Farms on your worlds, less what your cities eat. Below zero, no city grows. Rich soil makes all the difference.',sup:`Your worlds can support ${q.sup|0} supply. Ships and stations use ${q.used}. Nothing to save up: if it’s free, you can build now.`,sci:'Fills up from science. Each time it does, you choose a discovery.'}[k],5200)};
+function goal(){const a=ACTS[Math.min(M.S.act,ACTS.length-1)],h=`<small>Act ${M.S.act+1}</small><b>${a.t}</b>`+(a.goals.length?a.goals.map((g,i)=>{const[x,n]=g.f(M.S.stats),d=M.S.done[i];return`<button class="g ${d?'ok':''}" data-g="${i}"><i></i><span>${g.x}</span>${!d&&n>1?`<em>${Math.min(x,n)}/${n}</em>`:''}</button>`}).join(''):'<p>No orders left to give. The Reach is yours to shape.</p>');if(h!==lastGoal)patch($('goal'),lastGoal=h)}
 $('goal').onclick=e=>{const b=e.target.closest('[data-g]');if(b&&!talking&&!M.S.done[+b.dataset.g])show(M.goals()[+b.dataset.g].act)};
 function top(){$('pace').innerHTML=[[0,'Pause'],[1,'1×'],[2,'2×'],[4,'4×']].map(([v,n])=>`<button data-v="${v}" class="${M.S.speed===v?'on':''}">${n}</button>`).join('')}
 $('pace').onclick=e=>{const v=e.target.dataset?.v;if(v!==undefined){M.S.speed=+v;top()}};
-function ladder(){const i=sel>=0?sel:here;$('views').innerHTML=[['sector','The Reach'],['planet','Orbit'],['surface','Surface']].map(([v,n])=>`<button data-v="${v}" class="${view===v?'on':''}" ${v==='surface'&&!canLand(W(i))||v==='planet'&&!W(i).seen?'disabled':''}>${n}</button>`).join('')}
-$('views').onclick=e=>{const v=e.target.dataset?.v;if(v)go(v,v==='sector'?here:sel>=0?sel:here)};
+function ladder(){const i=sel>=0?sel:here;patch($('views'),[['sector','Map'],['planet','Orbit'],['surface','Surface']].map(([v,n])=>`<button data-v="${v}" class="${view===v?'on':''}" aria-label="${n}" ${v==='surface'&&!canLand(W(i))||v==='planet'&&!W(i).seen?'disabled':''}>${I[v]}<span>${n}</span></button>`).join(''))}
+$('views').onclick=e=>{const v=e.target.closest('[data-v]')?.dataset.v;if(v)go(v,v==='sector'?here:sel>=0?sel:here)};
 const btn=(a,n,c='',x='')=>`<button class="btn ${c}" data-a="${a}" ${x}>${n}</button>`,esc=n=>Math.round(n);
 const list=s=>Object.entries(s).filter(q=>q[1]).map(([k,n])=>`${n} ${SHIPS[k].n}${n>1?'s':''}`).join(', ');
 const myWar=()=>M.S.fl.filter(f=>!f.o&&f.to<0&&M.power(f.ships)>0&&!M.S.ba.some(b=>b.w===f.at));
@@ -89,24 +109,25 @@ function dispatch(k,to,job){let f=where(k,to);if(!f){const y=yardFor(k,to);if(!y
 function sheet(){
   const e=$('sheet');if(sel<0||talking){e.hidden=true;lastSheet='';return}const w=W(sel),t=TYPES[w.type],o=w.owner,b=M.S.ba.find(b=>b.w===w.id);let h='';
   if(send&&view==='sector'){h=sendSheet()}
-  else if(!w.seen){const c=coming('path',w.id);h=`<header><h2>Unknown world</h2><p>A faint light, not on any chart.</p></header><div class="row">${c?`<p>Your Pathfinder arrives in ${Math.ceil((1-c.k)*c.dur)} seconds.</p>`:btn('scout',where('path',w.id)?'Send a Pathfinder':'Build and send a Pathfinder','pri')}</div>`}
+  else if(!w.seen){const c=coming('path',w.id);h=`<header><i class="orb"></i><div><h2>Unknown world</h2><p>A faint light, not on any chart.</p></div></header><div class="row">${c?`<p>Your Pathfinder arrives in ${Math.ceil((1-c.k)*c.dur)} seconds.</p>`:btn('scout',where('path',w.id)?'Send a Pathfinder':'Build and send a Pathfinder','pri')}</div>`}
   else{
     const y=o>=0?M.yields(w):null,st=o===0?(w.fresh?'Newly taken. ':'')+(w.loy<35?'Close to revolt':w.loy<55?'Uneasy':w.loy<75?'Settled':'Loyal'):o>0?EMPIRES[o].n+(M.atWar(0,o)?', at war with you':M.trades(0,o)?', trade partner':M.pacted(0,o)?', pact signed':''):o===-2?'Independent':'Unclaimed';
-    h=`<header><h2>${w.n}</h2><p>${t.n}. ${st}.${w.c>0?` ${Math.max(1,Math.floor(w.c*100))}% city.`:''}</p>${o===0?`<ul><li>Food <b>${sg(y.food)}</b></li><li>Supply <b>${sg(y.sup)}</b></li><li>Science <b>${sg(y.sci)}</b></li></ul>`:o===-1?`<ul><li>Soil <b>${t.fert>1.2?'rich':t.fert>.6?'fair':'poor'}</b></li><li>Ore <b>${t.rich>1.2?'rich':t.rich>.8?'fair':'poor'}</b></li></ul>`:''}</header>`;
+    const y0=o===0?y:null;h=`<header><i class="orb" style="background-image:url(${WI[w.id]||''})">${w.c>0?`<svg viewBox="-50 -50 100 100"><g transform="rotate(-90)">${arc(47,w.c)}</g></svg>`:''}</i><div><h2>${w.n}</h2><p>${t.n}. ${st}.${w.c>0?` ${Math.max(1,Math.floor(w.c*100))}% city.`:''}</p></div><dl><div><dt>Soil</dt><dd>${pips(M.soil(w))}<em>${GRADE[M.soil(w)]}</em></dd></div><div><dt>Ore</dt><dd>${pips(M.ore(w))}<em>${GRADE[M.ore(w)]}</em></dd></div></dl>${y0?`<ul><li>${I.food}<b>${sg(y0.food)}</b></li><li>${I.sup}<b>${sg(y0.sup)}</b></li><li>${I.sci}<b>${sg(y0.sci)}</b></li></ul>`:''}</header>`;
     if(b)h+=`<div class="row"><p>A battle is being fought overhead.</p>${btn('watch','Watch the battle','pri')}</div>`;
     else if(w.inv>0&&(w.by===0||o===0))h+=`<div class="row"><p>${w.by===0?'Your troops are taking the city':'Enemy troops are landing'}: ${Math.floor(w.inv*100)}%.</p><div class="bar"><s style="width:${w.inv*100}%"></s></div></div>`;
     if(o===0&&!b){h+=`<nav>${[['pol','Policy'],['orb','Orbit'],['shp','Ships']].map(([k,n])=>`<button data-t="${k}" class="${tab===k?'on':''}">${n}</button>`).join('')}</nav>`;
-      if(tab==='pol')h+='<div class="pol">'+Object.entries(POLICY).map(([k,P])=>`<div><label>${P.n}</label><span>${Object.entries(P.o).map(([v,[n]])=>`<button data-p="${k}:${v}" class="${w.pol[k]===v?'on':''}" ${v==='all'&&!M.isCap(w)?'disabled':''}>${n}</button>`).join('')}</span><small>${P.o[w.pol[k]][1]}</small></div>`).join('')+'</div>';
+      if(tab==='pol'){const A={food:0,sup:0,sci:0},see=(k,v)=>{const q=M.yields(w,{...w.pol,[k]:v});return k==='land'?`${sg(q.food)} food`:k==='focus'?v==='ind'?`${sg(q.sup)} supply`:v==='sci'?`${sg(q.sci)} science`:v==='gro'?'Grows faster':'Hard to take':v==='tax'?`${sg(q.sup)} supply`:v==='open'?'Loyal':'Orderly'};
+        h+='<div class="pol">'+Object.entries(POLICY).map(([k,P])=>`<div><label>${P.n}</label><span>${Object.entries(P.o).filter(([v])=>v!=='all'||M.isCap(w)).map(([v,[n]])=>`<button data-p="${k}:${v}" class="${w.pol[k]===v?'on':''}">${n}<small>${see(k,v)}</small></button>`).join('')}</span><p>${P.o[w.pol[k]][1]}</p></div>`).join('')+'</div>'}
       if(tab==='orb'){const n=w.st.filter(s=>s!=='halo').length;h+=`<p class="sub">${n} of ${M.slots(w)} orbits in use. Tap to build. Tap a station you own to take it down.</p><div class="cards">`+Object.entries(STATIONS).filter(([k])=>!STATIONS[k].cap||M.isCap(w)).map(([k,s])=>{const c=w.st.filter(q=>q===k).length,no=M.canStation(w,k);return card(k,s.n,c&&(k!=='bast'||no)?'In orbit':s.cost+' supply'+(c?`, ${c} built`:''),'st',c&&(k!=='bast'||no)?'has':no?'no':'',s.d)}).join('')+'</div>'}
       if(tab==='shp'){const f=M.at(w,0)[0];h+=`<div class="row"><p>${f?'In orbit: '+list(f.ships)+`. Strength ${esc(M.power(f.ships,0))}.`:'No ships here.'}</p>${f?btn('send','Send ships','pri'):''}</div>`;h+=w.st.includes('yard')?'<div class="cards">'+Object.entries(SHIPS).map(([k,s])=>{const no=M.canBuild(w,k);return card(k,s.n,s.need&&!M.has(0,s.need)?'Not discovered':s.cost+' supply','sh',no?'no':'',s.d)}).join('')+'</div>':`<p class="sub">Build a Shipyard in orbit to launch ships from here.</p>`}}
     if(o===-1){const c=coming('ark',w.id);h+=`<div class="row">${c?`<p>Settlers arrive in ${Math.ceil((1-c.k)*c.dur)} seconds.</p>`:btn('settle',where('ark',w.id)?'Settle with an Ark':'Build an Ark and settle','pri')+btn('fleet','Send ships')}</div>`}
     if(o===-2&&!b){const no=M.envoyOk(w);h+=`<div class="row">${w.env?`<p>Envoys are at work: ${Math.floor(w.join||0)}%.</p><div class="bar"><s style="width:${w.join||0}%"></s></div>`:btn('envoy','Send envoys','pri')}${btn('attack','Take by force')}</div>`+(no&&!w.env?`<p class="sub">${no}</p>`:'')}
     if(o>0&&!b)h+=`<div class="row"><p>Guard strength ${esc(M.guard(w))}. Your fleets: ${esc(M.econ[0].pow)}.</p>${btn('talk','Talk to them')}${btn('attack',M.atWar(0,o)?'Attack':'Attack, and declare war','bad')}</div>`}
-  h=`<button class="x" data-a="x" aria-label="Close">×</button>`+h;e.hidden=false;if(h!==lastSheet){const s=e.querySelector('.cards')?.scrollLeft;e.innerHTML=lastSheet=h;const c=e.querySelector('.cards');if(c&&s)c.scrollLeft=s}}
+  h=`<button class="x" data-a="x" aria-label="Close">×</button>`+h;e.hidden=false;if(h!==lastSheet){lastSheet=h;patch(e,h)}}
 const card=(k,n,s,g,c,d)=>`<button class="card ${c}" data-${g}="${k}"><img src="${TH[k]||''}" alt=""><b>${n}</b><small>${s}</small><span>${d}</span></button>`;
-function sendSheet(){const f=send.w>=0?M.at(W(send.w),0)[0]:null;if(send.to===undefined){if(!f){send=null;return''}return`<header><h2>Send ships from ${W(send.w).n}</h2><p>Choose how many, then tap a world on the map.</p></header><div class="picks">${Object.entries(f.ships).map(([k,n])=>`<div><img src="${TH[k]}" alt=""><b>${SHIPS[k].n}</b><span><button data-n="${k}:-1" aria-label="Fewer">−</button><em>${send.s[k]||0}/${n}</em><button data-n="${k}:1" aria-label="More">+</button></span></div>`).join('')}</div>`}
+function sendSheet(){const f=send.w>=0?M.at(W(send.w),0)[0]:null;if(send.to===undefined){if(!f){send=null;return''}return`<header><div><h2>Send ships from ${W(send.w).n}</h2><p>Choose how many, then tap a world on the map.</p></div></header><div class="picks">${Object.entries(f.ships).map(([k,n])=>`<div><img src="${TH[k]}" alt=""><b>${SHIPS[k].n}</b><span><button data-n="${k}:-1" aria-label="Fewer">−</button><em>${send.s[k]||0}/${n}</em><button data-n="${k}:1" aria-label="More">+</button></span></div>`).join('')}</div>`}
   const w=W(send.to),o=w.owner,g=M.guard(w),F=myWar(),tot=F.filter(f=>send.f[f.id]).reduce((a,f)=>a+M.power(f.ships,0),0),q=tot/(g+1);
-  return`<header><h2>${o===-2?'Take':'Attack'} ${w.n}</h2><p>Guard strength ${esc(g)}. You are sending ${esc(tot)}. ${tot?q>1.7?'You should win.':q>1.15?'You are favored, with losses.':q>.8?'It could go either way.':'You would likely lose.':''}</p></header><div class="picks">${F.length?F.map(f=>`<button data-f="${f.id}" class="${send.f[f.id]?'on':''}"><b>${W(f.at).n}</b><small>${list(f.ships)}</small><small>Strength ${esc(M.power(f.ships,0))}, ${Math.ceil(M.eta(f,w.id))} seconds away</small></button>`).join(''):'<p>You have no warships free. Build Lancers at a Shipyard.</p>'}</div><div class="row">${btn('launch',o>0&&!M.atWar(0,o)?'Declare war and launch':'Launch','bad',tot?'':'disabled')}${btn('cancel','Not now')}</div>`}
+  return`<header><div><h2>${o===-2?'Take':'Attack'} ${w.n}</h2><p>Guard strength ${esc(g)}. You are sending ${esc(tot)}. ${tot?q>1.7?'You should win.':q>1.15?'You are favored, with losses.':q>.8?'It could go either way.':'You would likely lose.':''}</p></div></header><div class="picks">${F.length?F.map(f=>`<button data-f="${f.id}" class="${send.f[f.id]?'on':''}"><b>${W(f.at).n}</b><small>${list(f.ships)}</small><small>Strength ${esc(M.power(f.ships,0))}, ${Math.ceil(M.eta(f,w.id))} seconds away</small></button>`).join(''):'<p>You have no warships free. Build Lancers at a Shipyard.</p>'}</div><div class="row">${btn('launch',o>0&&!M.atWar(0,o)?'Declare war and launch':'Launch','bad',tot?'':'disabled')}${btn('cancel','Not now')}</div>`}
 function target(i){const w=W(i),f=M.at(W(send.w),0)[0];if(!f)return send=null;const war=M.power(send.s)>0;if(w.seen&&(w.owner>0||w.owner===-2)&&war){attack(i,f.id);return}const g=M.send(f,i,send.s,'');send=null;if(g)toast(`Under way to ${w.seen?w.n:'the unknown world'}. ${Math.ceil(g.dur)} seconds.`);pick(i)}
 function attack(i,only){sel=i;const f={};for(const q of myWar())f[q.id]=only?q.id===only:M.eta(q,i)<40;send={w:-1,to:i,f,s:{}};lastSheet='';if(view!=='sector')go('sector',i);sheet()}
 $('sheet').onclick=e=>{
@@ -124,10 +145,11 @@ $('sheet').onclick=e=>{
     case'attack':attack(sel);break;case'talk':powers(w.owner);break;case'watch':go('planet',sel);setTimeout(()=>look(sel),300);break;
     case'launch':{const t=W(send.to);if(t.owner>0)M.war(0,t.owner);let n=0;for(const f of myWar())if(send.f[f.id]){const s={...f.ships};delete s.ark;delete s.path;if(M.send(f,send.to,s,'take'))n++}send=null;chime(3);toast(n?`The fleet is under way to ${t.n}.`:'No ships could leave.');break}}
   lastSheet='';sheet();plate()};
+document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('button');if(b){b.classList.add('press');const f=()=>{b.classList.remove('press');removeEventListener('pointerup',f,true);removeEventListener('pointercancel',f,true)};addEventListener('pointerup',f,true);addEventListener('pointercancel',f,true)}},true);
 /* battles */
 function look(i){const b=M.S.ba.find(b=>b.w===i);if(!b||view!=='planet')return;watch=b;Object.assign(Q,{d:10.5,yaw:.2,pit:.3})}
 function hud(){const e=$('battle'),b=watch;if(!b||view!=='planet'){e.hidden=true;return}const s=b.o[0]===0?0:b.o[1]===0?1:0,p=q=>b.u.filter(u=>u.s===q).reduce((a,u)=>a+u.hp*(u.atk?1:0),0);b.max??=[p(0)||1,p(1)||1];for(const q of[0,1])b.max[q]=Math.max(b.max[q],p(q));const nm=o=>o>=0?EMPIRES[o].n:W(b.w).n,cd=k=>Math.ceil((b['c'+k]||0)-b.t),bt=(k,n)=>`<button class="btn" data-b="${k}" ${cd(k)>0?'disabled':''}>${cd(k)>0?n+' in '+cd(k):n}</button>`,me=b.o.includes(0);
-  const h=`<div class="side"><b style="color:${s||!0?EMPIRES[Math.max(0,b.o[s])].c:''}">${nm(b.o[s])}</b><i><s style="width:${p(s)/b.max[s]*100}%;background:${EMPIRES[Math.max(0,b.o[s])].c}"></s></i></div><div class="side r"><b style="color:${b.o[1-s]>=0?EMPIRES[b.o[1-s]].c:'#d9d2c2'}">${nm(b.o[1-s])}</b><i><s style="width:${p(1-s)/b.max[1-s]*100}%;background:${b.o[1-s]>=0?EMPIRES[b.o[1-s]].c:'#d9d2c2'}"></s></i></div>${me?`<div class="row">${bt('fire','Concentrate fire')}${bt('guard','Raise shields')}${bt('help','Call reinforcements')}${s===0?'<button class="btn" data-b="run">Retreat</button>':''}</div>`:''}`;e.hidden=false;if(e._h!==h)e.innerHTML=e._h=h}
+  const h=`<div class="side"><b style="color:${s||!0?EMPIRES[Math.max(0,b.o[s])].c:''}">${nm(b.o[s])}</b><i><s style="width:${p(s)/b.max[s]*100}%;background:${EMPIRES[Math.max(0,b.o[s])].c}"></s></i></div><div class="side r"><b style="color:${b.o[1-s]>=0?EMPIRES[b.o[1-s]].c:'#d9d2c2'}">${nm(b.o[1-s])}</b><i><s style="width:${p(1-s)/b.max[1-s]*100}%;background:${b.o[1-s]>=0?EMPIRES[b.o[1-s]].c:'#d9d2c2'}"></s></i></div>${me?`<div class="row">${bt('fire','Concentrate fire')}${bt('guard','Raise shields')}${bt('help','Call reinforcements')}${s===0?'<button class="btn" data-b="run">Retreat</button>':''}</div>`:''}`;e.hidden=false;if(e._h!==h)patch(e,e._h=h)}
 $('battle').onclick=e=>{const k=e.target.dataset?.b,b=watch;if(!k||!b)return;const s=b.o[0]===0?0:1;if(k==='run'){M.retreat(b);return}if(k==='fire'){b.boost[s]=5;b.cfire=b.t+22;chime(3)}if(k==='guard'){b.guard[s]=6;b.cguard=b.t+24;chime(1)}
   if(k==='help'){const f=myWar().sort((a,c)=>M.eta(a,b.w)-M.eta(c,b.w))[0];b.chelp=b.t+12;if(!f)return toast('No other warships are free.');const q={...f.ships};delete q.ark;delete q.path;const g=M.send(f,b.w,q,'take');if(g)toast(`Help from ${W(g.at).n} in ${Math.ceil(g.dur)} seconds.`)}hud()};
 /* other empires */
@@ -169,19 +191,19 @@ function advise(){const S=M.S,e=M.econ[0];let a=null;
     else if(inc){const w=W(inc.to);a={t:`${EMPIRES[inc.o].n} reaches ${w.n} in ${Math.ceil((1-inc.k)*inc.dur)} seconds. Strength ${esc(M.power(inc.ships,inc.o))}, yours there ${esc(M.guard(w))}.`,b:'Send help',f:()=>{const f=myWar().filter(f=>f.at!==w.id).sort((a,b)=>M.eta(a,w.id)-M.eta(b,w.id))[0];if(!f){focus(w.id);return toast('No warships are free. Build some at a Shipyard.')}const q={...f.ships};delete q.ark;delete q.path;const g=M.send(f,w.id,q);if(g)toast(`Help arrives in ${Math.ceil(g.dur)} seconds.`)},c:'bad'}}
     else if(land)a={t:`Enemy troops are landing on ${land.n}.`,b:'Go there',f:()=>focus(land.id),c:'bad'};
     else if(M.actDone())a={t:`Act ${S.act+1} is complete.`,b:'Continue the story',f:()=>{S.act++;chime(2);act()},c:'good'};
-    else if(e.food<0){const w=M.mine().filter(w=>w.id&&w.pol.land!=='gar').sort((a,b)=>TYPES[b.type].fert-TYPES[a.type].fert)[0];a={t:`The empire is ${Math.ceil(-e.food)} short of food, so no city can grow.`,b:w?`Farm ${w.n}`:'Settle a new world',f:()=>{if(w){M.policy(w,'land','gar');focus(w.id);toast(`${w.n} is turning over to farmland.`)}else show('settle')},c:'bad'}}
+    else if(e.food<0){const w=M.mine().filter(w=>w.id&&w.pol.land!=='gar').sort((a,b)=>M.soil(b)-M.soil(a))[0];a={t:`The empire is ${Math.ceil(-e.food)} short of food, so no city can grow.`,b:w?`Farm ${w.n}`:'Settle a new world',f:()=>{if(w){M.policy(w,'land','gar');focus(w.id);toast(`${w.n} is turning over to farmland.`)}else show('settle')},c:'bad'}}
     else if(cap.owner===0&&cap.c>=M.landCap(cap)-.002&&cap.pol.land!=='all')a={t:'Aurivane has filled all the land its policy allows.',b:'Make it a world city',f:()=>{M.policy(cap,'land','all');focus(0);toast('Aurivane will keep spreading. It will need a lot more food.',4200)}};
     else if(!S.speed)a={t:'Time is paused.',b:'Resume',f:()=>{S.speed=1;top()}};
     else if(i>=0&&(sel<0||view!=='sector')&&!send)a={t:'Next: '+M.goals()[i].x+'.',b:'Show me',f:()=>show(M.goals()[i].act)}}
-  adv=a;const h=a?`<span>${a.t}</span><button class="btn ${a.c==='bad'?'bad':'pri'}">${a.b}</button>`:'',n=$('need');n.hidden=!a;n.className='panel '+(a?.c||'');if(h!==lastNeed)n.innerHTML=lastNeed=h}
+  adv=a;const h=a?`<span>${a.t}</span><button class="btn ${a.c==='bad'?'bad':'pri'}">${a.b}</button>`:'',n=$('need');n.hidden=!a;n.className='panel '+(a?.c||'');if(h!==lastNeed)patch(n,lastNeed=h)}
 $('need').onclick=e=>{if(e.target.closest('button')){adv?.f();lastNeed='';advise()}};
 function discover(){const c=M.choices();if(!c.length)return M.S.ready=0;talk([],null,{q:'Your scholars have finished. What should they bring you?',a:c.map(k=>[TECH[k][0],TECH[k][1]]),f:i=>{M.learn(c[i]);chime(2);toast(`${TECH[c[i]][0]}: ${TECH[c[i]][1]}.`,4200)}})}
 const closest=f=>M.S.w.filter(f).sort((a,b)=>Math.min(...M.mine().map(q=>M.dist(q,a)))-Math.min(...M.mine().map(q=>M.dist(q,b))))[0];
 function show(a){const S=M.S,open=(i,t)=>{tab=t||tab;focus(i)};
   if(a==='chart'){const w=closest(w=>!w.seen&&!coming('path',w.id));return w?focus(w.id,40):toast('Every world is charted.')}
-  if(a==='settle'){const w=closest(w=>w.seen&&w.owner===-1&&!coming('ark',w.id));return w?focus(w.id,40):show('chart')}
+  if(a==='settle'){const w=M.S.w.filter(w=>w.seen&&w.owner===-1&&!coming('ark',w.id)).sort((a,b)=>M.soil(b)*1.3+M.ore(b)-M.soil(a)*1.3-M.ore(a))[0];return w?focus(w.id,40):show('chart')}
   if(a==='policy')return open(0,'pol');if(a==='cap'){open(0,'pol');return toast(W(0).pol.focus!=='gro'?'Set its purpose to Growth to spread faster.':'It is spreading. More food and higher loyalty help.',4000)}
-  if(a==='farm'){const w=M.mine().filter(w=>w.id).sort((a,b)=>TYPES[b.type].fert-TYPES[a.type].fert)[0];return w?(open(w.id,'pol'),toast('Under Land, choose Farmland.')):show('settle')}
+  if(a==='farm'){const w=M.mine().filter(w=>w.id).sort((a,b)=>M.soil(b)-M.soil(a))[0];return w?(open(w.id,'pol'),toast(`${w.n} has the best soil you hold. Under Land, choose Farmland.`)):show('settle')}
   if(a==='exch'||a==='bast'||a==='halo'){const w=a==='halo'?W(0):M.mine().find(w=>!M.canStation(w,a))||W(0);return open(w.id,'orb')}
   if(a==='sov'){if(!M.has(0,'sovereign'))return toast('Sovereigns need a discovery. Set worlds to Science, or build Observatories.',4500);return open(M.mine().find(w=>w.st.includes('yard'))?.id||0,'shp')}
   if(a==='sci'){toast('Set a world’s purpose to Science, or build an Observatory.',4200);return open(M.mine().sort((a,b)=>b.c*b.size-a.c*a.size)[1]?.id||0,'pol')}
@@ -192,31 +214,35 @@ function show(a){const S=M.S,open=(i,t)=>{tab=t||tab;focus(i)};
 /* ───────── Labels on the map ───────── */
 const LB=M.S?[]:[];function labels(){const L=$('labels');if(!LB.length)for(let i=0;i<19;i++){const d=document.createElement('div');L.append(d);LB.push(d)}
   if(view!=='sector'){L.hidden=true;return}L.hidden=false;const far=V.d>105;for(const w of M.S.w){const d=LB[w.id];pv.set(w.x,X.lift(w)-X.rad(w)-.35,w.z).project(cam);if(pv.z>1||Math.abs(pv.x)>1.1||Math.abs(pv.y)>1.1){d.style.display='none';continue}d.style.display='';d.style.transform=`translate(-50%,0) translate(${((pv.x*.5+.5)*Wd).toFixed(1)}px,${((.5-pv.y*.5)*Hd).toFixed(1)}px)`;
-    const my=M.at(w,0).reduce((a,f)=>a+M.power(f.ships,0),0),b=M.S.ba.some(b=>b.w===w.id),h=!w.seen?'?':`<b style="color:${w.owner>=0?EMPIRES[w.owner].c:w.owner===-2?'#d9d2c2':'#9fb0a8'}">${w.n}</b>${far?'':b?'<small class="hot">Battle</small>':my?`<small>Fleet ${esc(my)}</small>`:w.owner>0?`<small>Guard ${esc(M.guard(w))}</small>`:''}`;if(d._h!==h)d.innerHTML=d._h=h}}
+    const my=M.at(w,0).reduce((a,f)=>a+M.power(f.ships,0),0),b=M.S.ba.some(b=>b.w===w.id),h=!w.seen?'?':`<b style="color:${w.owner>=0?EMPIRES[w.owner].c:w.owner===-2?'#d9d2c2':'#9fb0a8'}">${w.n}</b>${far?'':b?'<small class="hot">Battle</small>':my?`<small>Fleet ${esc(my)}</small>`:w.owner>0?`<small>Guard ${esc(M.guard(w))}</small>`:w.owner===-1&&V.d<60?`<small class="gr">Soil ${M.soil(w)}, ore ${M.ore(w)}</small>`:''}`;if(d._h!==h)d.innerHTML=d._h=h}}
 
 /* ───────── Main loop ───────── */
 let last=0,q4=0,sv=0,fr=0,ft=16,slowT=0,stopped=false;
 function step(dt){
   const S=M.S;U.uT.value+=dt;if(!talking&&S.speed&&S.stage==='play'||S.ba.length&&!talking&&S.speed){let k=dt*S.speed;if(watch)k=Math.min(k,dt);while(k>0){M.tick(Math.min(.05,k));k-=.05}}
   if(watch&&!S.ba.includes(watch)){watch=null;Object.assign(Q,SPOT.planet)}
-  camera(dt);
+  camera(dt);X.territory(R);
   if(view==='sector')X.drawSector(dt,{sel,from:send&&send.to===undefined?send.w:-1});else if(view==='planet')X.drawOver(dt,W(here),watch);
-  if(view==='surface'){const l=F.drawSurface(dt,cam,V,atm);atm.enabled=true;bloom.strength=.1+.24*l.nt;R.toneMappingExposure=1.02+.12*l.nt;if(fr%3===0)R.shadowMap.needsUpdate=true}else{atm.enabled=false;U.uNight.value=.62;U.uDay.value=0;bloom.strength=view==='sector'?.34:.3;R.toneMappingExposure=1.08}
+  if(view==='surface'){const l=F.drawSurface(dt,cam,V,atm);atm.enabled=true;bloom.strength=.1+.24*l.nt;R.toneMappingExposure=1.02+.12*l.nt;if(fr%(cheap?12:6)===0)R.shadowMap.needsUpdate=true}else{atm.enabled=false;U.uNight.value=.62;U.uDay.value=0;bloom.strength=view==='sector'?.26:.22;R.toneMappingExposure=1.06}
   M.fx.length=0;labels();
   q4+=dt;if(q4>.25){q4=0;if(M.check())chime(2);while(M.news.length){const n=M.news.shift();toast(n.m,3600);if(n.k==='bad'||n.k==='battle')chime(3);if(n.k==='good')chime(2)}chatter();plate();goal();advise();sheet();hud();if(!$('menu').hidden&&$('menu').dataset.k==='pow'&&fr%8===0&&0)powers()}
   sv+=dt;if(sv>6){sv=0;save();ladder()}}
-function frame(t){if(stopped)return;requestAnimationFrame(frame);const raw=t-last;last=t;if(raw<=0)return;const dt=Math.min(.05,raw/1000);fr++;step(dt);comp.render(dt);
-  if(M.S.gfx)return;if(raw<250)ft+=(raw-ft)*.04;if(fr>90&&t-slowT>2500){const m=Math.min(devicePixelRatio||1,1.75);if(ft>25){slowT=t;ft=18;if(pr>1.05){pr=Math.max(1,pr*.86);size()}else if(!cheap){cheap=1;atm.shared.on.value=0;U.uRoom.value=0}else if(pr>.75){pr*=.88;size()}}else if(ft<17.6&&!cheap&&pr<m-.05&&t-slowT>12000){pr=Math.min(m,pr*1.07);size();slowT=t}}}
+let half=0,skip=0;
+function frame(t){if(stopped)return;requestAnimationFrame(frame);if(half&&(skip^=1))return;const raw=t-last;last=t;if(raw<=0)return;const dt=Math.min(.05,raw/1000);fr++;step(dt);comp.render(dt);
+  if(M.S.gfx)return;if(raw<250)ft+=(raw-ft)*.04;if(fr>45&&t-slowT>1200){const m=Math.min(devicePixelRatio||1,1.75);if(half?ft>40:ft>21){slowT=t;ft=half?33:17;if(pr>1.05){pr=Math.max(1,pr*.86);size()}else if(!cheap){cheap=1;atm.shared.on.value=0;U.uRoom.value=0}else if(!half){half=1;ft=33}else if(pr>.75){pr*=.88;size()}}else if(ft<17.6&&!cheap&&pr<m-.05&&t-slowT>9000){pr=Math.min(m,pr*1.07);size();slowT=t}}}
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();save();stopped=true;$('fade').style.opacity=1;$('boot').style.opacity=1;$('boot').style.pointerEvents='auto';$('bootmsg').innerHTML='The graphics stopped. Your empire is saved.<br><button class="btn pri" onclick="location.reload()">Reopen</button>'});
 function begun(){const c=M.S.w[0];send=null;sel=-1;watch=null;talking=null;$('talk').hidden=true;$('ui').classList.remove('talk');M.news.length=0;Object.assign(Q,{x:c.x,z:c.z},SPOT.sector);if(view!=='sector'){view='sector';rp.scene=X.sector}Object.assign(V,Q,{d:95});here=0;gfx();top();ladder();plate();goal();lastSheet='';sheet();if(M.S.stage==='intro')act();save()}
+/* prepare every scene's shaders while the title is up, so nothing stalls on first use */
+function warm(){try{F.openSurface(W(0));R.compile(X.sector,cam);R.compile(X.over,cam);R.compile(F.ground,cam);for(const s of[X.over,F.ground]){rp.scene=s;R.shadowMap.needsUpdate=true;step0(s);comp.render(.016)}}catch(e){console.warn(e)}rp.scene=X.sector}
+const step0=s=>{cam.position.set(0,30,60);cam.lookAt(0,0,0);cam.updateMatrixWorld();if(s===X.over)X.drawOver(.016,W(0),null);else F.drawSurface(.016,cam,V,atm)};
 function start(d){
   let ok=false;for(const s of[d?.reach,(()=>{try{return localStorage.getItem(KEY)}catch{}})()])if(s&&!ok)try{M.load(s);ok=true}catch{}
-  if(!ok)M.newGame();const sky=X.makeSky(R);for(const s of[X.sector,X.over])s.background=sky;
-  {const e=new THREE.Scene();e.add(new THREE.Mesh(new THREE.SphereGeometry(10,24,16),new THREE.ShaderMaterial({side:THREE.BackSide,vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 d;void main(){vec3 n=normalize(d);float y=n.y;vec3 c=mix(vec3(.10,.10,.08),vec3(1.,.82,.58),smoothstep(-.12,.06,y));c=mix(c,vec3(.32,.5,.55),smoothstep(.05,.7,y));c+=vec3(2.6,1.9,1.2)*pow(max(dot(n,normalize(vec3(.7,.35,.4))),0.),24.);gl_FragColor=vec4(c,1.);}'})));const pm=new THREE.PMREMGenerator(R);const t=pm.fromScene(e,.03).texture;for(const s of[X.sector,X.over,F.ground])s.environment=t;X.sector.environmentIntensity=X.over.environmentIntensity=.55;pm.dispose()}
-  X.makeSector();F.init();U.uNight.value=.62;X.thumbs(R,TH);document.body.dataset.view='sector';$('ui').hidden=false;begun();R.shadowMap.needsUpdate=true;$('boot').style.opacity=0;$('fade').style.opacity=0;
+  if(!ok)M.newGame();setRenderer(R);const sky=X.makeSky(R);for(const s of[X.sector,X.over])s.background=sky;
+  {const t=studio(R);for(const q of[X.sector,X.over,F.ground])q.environment=t;X.sector.environmentIntensity=X.over.environmentIntensity=.8}
+  X.makeSector();X.makeOver();F.init();U.uNight.value=.62;X.thumbs(R,TH,WI);X.openPlanet(W(0));warm();document.body.dataset.view='sector';$('ui').hidden=false;begun();R.shadowMap.needsUpdate=true;$('boot').style.opacity=0;$('fade').style.opacity=0;
   requestAnimationFrame(t=>{last=t;requestAnimationFrame(frame)})}
 addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({reach:JSON.stringify(M.S)}));
-window.__g={stop(){stopped=true},step,render:()=>comp.render(.016),run(n,dt=.05){for(let i=0;i<n;i++)step(dt)},M,X,F,go,look,pick,focus,show,act,Q,V,R,next,attack,powers,advise,sheet,get view(){return view},get talking(){return talking},get watch(){return watch},set tab(t){tab=t;lastSheet='';sheet()}};
+window.__g={comp,stop(){stopped=true},step,render:()=>comp.render(.016),run(n,dt=.05){for(let i=0;i<n;i++)step(dt)},M,X,F,go,look,pick,focus,show,act,Q,V,R,next,attack,powers,advise,sheet,get view(){return view},get talking(){return talking},get watch(){return watch},set tab(t){tab=t;lastSheet='';sheet()}};
 hot?.ready?hot.ready(start):start(hot?.data);
 if('serviceWorker' in navigator&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('sw.js').catch(()=>{});
