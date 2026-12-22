@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Aurivane</title>
+<meta name="claude:search" content="A 3D city-planet builder game with a story in eight chapters. Settlers land on an empty island, learn that a great tide is coming, and build their city upward on top of itself. Towers in an art deco style spread and grow on their own; the player places works, military buildings and landmarks, raises new decks over old districts, and explores the buried lower tiers. City builder, simulation, sandbox, sci-fi, day and night cycle.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#16302f">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/icon-180.png">
+<link rel="icon" href="../icons/icon-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;600;700&family=Poiret+One&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="view" aria-label="Aurivane, a 3D city. One finger turns the view, two fingers move and zoom."></canvas>
+<div id="ui" hidden>
+  <section id="stat" class="panel"><h1>Aurivane</h1><div id="pop"></div><div id="meters"></div></section>
+  <section id="goal" class="panel"></section>
+  <div id="top"><div class="panel" id="pace"></div><div class="panel"><button id="sun"></button><button id="undo">Undo</button><button id="more">Menu</button></div></div>
+  <nav id="dial" class="panel" aria-label="City tiers"></nav>
+  <section id="card" class="panel" hidden></section>
+  <section id="need" class="panel" hidden></section>
+  <div id="toast" class="panel" role="status"></div>
+  <div id="title"></div>
+  <section id="talk" class="panel" role="dialog" aria-label="Conversation" hidden></section>
+  <section id="dock" class="panel"><div id="tabs"></div><div id="cards"></div><div id="hint"></div></section>
+  <section id="menu" class="panel" hidden></section>
+</div>
+<div id="fade"></div>
+<div id="boot"><b>Aurivane</b><span id="bootmsg">Charting the bay</span></div>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.js","three/addons/":"../vendor/addons/"}}</script>
+<script>addEventListener('error',e=>{const b=document.getElementById('bootmsg');if(b)b.textContent='The game could not start: '+(e.message||'a file did not load')+'. Reload to try again.'},true)</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

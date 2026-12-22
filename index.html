@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Aurivane</title>
-<meta name="claude:search" content="A 3D city-planet builder game with a story in eight chapters. Settlers land on an empty island, learn that a great tide is coming, and build their city upward on top of itself. Towers in an art deco style spread and grow on their own; the player places works, military buildings and landmarks, raises new decks over old districts, and explores the buried lower tiers. City builder, simulation, sandbox, sci-fi, day and night cycle.">
+<title>Aurivane: The Gilded Reach</title>
+<meta name="claude:search" content="A 3D space empire game in a futuristic art deco style. Chart unknown worlds, settle colonies, set planet policies, build stations and ships, trade or fight with three rival empires, and spread a capital city over its whole planet. Zoom from the star map to orbit to the city surface. Space strategy, 4X, colony, city-planet, sci-fi.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#16302f">
+<meta name="theme-color" content="#071a1d">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-180.png">
@@ -16,22 +16,23 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<canvas id="view" aria-label="Aurivane, a 3D city. One finger turns the view, two fingers move and zoom."></canvas>
+<canvas id="view" aria-label="The Gilded Reach, a 3D map of worlds. One finger turns the view, two fingers move and zoom."></canvas>
+<div id="labels"></div>
 <div id="ui" hidden>
-  <section id="stat" class="panel"><h1>Aurivane</h1><div id="pop"></div><div id="meters"></div></section>
+  <section id="plate" class="panel"></section>
   <section id="goal" class="panel"></section>
-  <div id="top"><div class="panel" id="pace"></div><div class="panel"><button id="sun"></button><button id="undo">Undo</button><button id="more">Menu</button></div></div>
-  <nav id="dial" class="panel" aria-label="City tiers"></nav>
-  <section id="card" class="panel" hidden></section>
+  <div id="top"><div class="panel" id="pace"></div><div class="panel"><button id="pows">Powers</button><button id="more">Menu</button></div></div>
   <section id="need" class="panel" hidden></section>
   <div id="toast" class="panel" role="status"></div>
+  <nav id="views" class="panel" aria-label="View"></nav>
+  <section id="sheet" class="panel" hidden></section>
+  <section id="battle" class="panel" hidden></section>
   <div id="title"></div>
   <section id="talk" class="panel" role="dialog" aria-label="Conversation" hidden></section>
-  <section id="dock" class="panel"><div id="tabs"></div><div id="cards"></div><div id="hint"></div></section>
   <section id="menu" class="panel" hidden></section>
 </div>
 <div id="fade"></div>
-<div id="boot"><b>Aurivane</b><span id="bootmsg">Charting the bay</span></div>
+<div id="boot"><b>Aurivane</b><span id="bootmsg">Lighting the Reach</span></div>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
 <script>addEventListener('error',e=>{const b=document.getElementById('bootmsg');if(b)b.textContent='The game could not start: '+(e.message||'a file did not load')+'. Reload to try again.'},true)</script>
 <script type="module" src="js/main.js"></script>

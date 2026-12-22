@@ -1,22 +1,33 @@
 import * as THREE from 'three';
 
 /* ───────── One shader dresses everything: stone, glass, brass, foliage, streets ───────── */
-export const U={uT:{value:0},uNight:{value:0},uView:{value:99},uCut:{value:999},uDay:{value:1},uUrban:{value:0},uRoom:{value:1},uSea:{value:-3.5}};
-export const mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8,metalness:0});
+export const U={uT:{value:0},uNight:{value:0},uView:{value:99},uCut:{value:999},uDay:{value:1},uUrban:{value:0},uRoom:{value:1},uSea:{value:-999},uC2:{value:new THREE.Color()},uC3:{value:new THREE.Color()},uPave:{value:60}};
+export function makeMat(hull=false){
+const mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8,metalness:0}),D=hull?'#define HULL\n':'';mat.customProgramCacheKey=()=>hull?'hull':'city';
 mat.onBeforeCompile=s=>{
   Object.assign(s.uniforms,U);
-  s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>
+  s.vertexShader=s.vertexShader.replace('#include <common>',D+`#include <common>
 attribute float part;attribute vec4 aInfo;varying float vPart;varying vec4 vInfo;varying vec3 vL,vLN,vW,vE;`)
   .replace('#include <begin_vertex>',`#include <begin_vertex>
 vec3 sc=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
-vL=position*sc;vLN=normal;vPart=part;vInfo=aInfo;vW=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;vec3 dd=vW-cameraPosition;vE=vec3(dot(dd,instanceMatrix[0].xyz)/sc.x,dd.y,dot(dd,instanceMatrix[2].xyz)/sc.z);`);
-  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+
+#ifdef HULL
+vL=position*3.4;
+#else
+vL=position*sc;
+#endif
+vLN=normal;vPart=part;vInfo=aInfo;vW=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;vec3 dd=vW-cameraPosition;vE=vec3(dot(dd,instanceMatrix[0].xyz)/sc.x,dd.y,dot(dd,instanceMatrix[2].xyz)/sc.z);`);
+  s.fragmentShader=s.fragmentShader.replace('#include <common>',D+`#include <common>
+uniform vec3 uC2,uC3;uniform float uPave;
 uniform float uT,uNight,uView,uCut,uDay,uUrban,uRoom,uSea;varying float vPart;varying vec4 vInfo;varying vec3 vL,vLN,vW,vE;
 float h21(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float gRough,gMetal,gShade,gH;vec3 gEmit;
-vec3 bump(vec3 n,vec3 p,float h,float f){vec3 a=dFdx(p),b=dFdy(p),x=cross(b,n),y=cross(n,a);float d=dot(a,x)*f;return normalize(abs(d)*n-sign(d)*(dFdx(h)*x+dFdy(h)*y));}
+vec3 bump(vec3 n,vec3 p,float h,float f){vec3 a=dFdx(p),b=dFdy(p),x=cross(b,n),y=cross(n,a);float d=dot(a,x)*f;vec3 q=abs(d)*n-sign(d)*(dFdx(h)*x+dFdy(h)*y);float l=dot(q,q);return l>1e-14&&l<1e10?q/sqrt(l):n;}
 vec3 dress(vec3 base){
+#ifdef HULL
+vec3 own=base;base=vec3(.80,.74,.63);
+#endif
   int P=int(vPart+.5);float dep=clamp(vInfo.z,0.,1.),night=max(uNight,dep);
   gRough=.82;gMetal=0.;gH=0.;gEmit=vec3(0);gShade=max(.05,pow(.5,vInfo.z));
   float mood=smoothstep(.35,.65,vn(vW.xz*.055+vInfo.w*3.7));
@@ -56,7 +67,12 @@ vec3 dress(vec3 base){
     else{float cr=smoothstep(.93,.98,fract(vL.y/.4));c*=1.-.14*cr;gH=-cr*.01;}}
   else if(P==3){c=vec3(1.,.85,.6);gEmit=vec3(1.,.55,.2)*(.3+.75*night);}
   else if(P==4){float n=vn(vW.xz*2.6)+.5*vn(vW.xz*6.+vW.y);c=mix(vec3(.10,.22,.09),vec3(.36,.5,.17),n*.7);gEmit=vec3(.2,.5,.2)*.05*night;}
-  else if(P==5){c=vec3(.6,1.,.9);gEmit=vec3(.12,.85,.66)*(.4+.8*night);}
+  
+#ifdef HULL
+  else if(P==5){c=own;gEmit=own*own*(1.5+.4*sin(uT*3.+vInfo.x*30.));}
+  else if(P==7){c=own*.62;gMetal=.65;gRough=.32;}
+#endif
+  else if(P==5){float bn=step(.35,fract(vL.y*1.4))*step(.12,fract((abs(vLN.x)>abs(vLN.z)?vL.z:vL.x)*1.1));c=mix(vec3(.30,.36,.33),vec3(.55,.85,.76),bn);gEmit=mix(vec3(1.,.66,.32),vec3(.2,.85,.66),step(.5,vInfo.x))*bn*(.08+.75*night);}
   else if(P==6){c=vec3(1.,.5,.4);gEmit=vec3(1.,.22,.1)*(.5+.9*night);}
   else if(P==7){c=vec3(.25,.52,.46)*(.8+.4*vn(vL.xz*3.+vL.y*2.));gMetal=.45;gRough=.45;}
   else if(P==8){
@@ -79,6 +95,19 @@ vec3 dress(vec3 base){
     gEmit+=lamp*L*(.05+.8*night)+lamp*c*road*night*.3+lamp*c*pad*night*.07;gRough=mix(.55,.8,pad);ao=1.;
   }else if(P==9){float v=vL.y;float b=smoothstep(.1,.02,abs(v+.5));float d=smoothstep(.35,.2,abs(fract((atan(vW.z,vW.x)*length(vW.xz)+vW.y*0.)/1.1)-.5));c=mix(vec3(.66,.6,.49),vec3(.7,.48,.23),step(-.16,v)+step(v,-.86));gEmit=lamp*b*d*(.1+.9*max(night,.2));ao=1.;gShade=max(gShade,.5);}
   else if(P==10){c=vec3(.2,.22,.21);vec2 q=fract(vW.xz/2.6)-.5;float l=smoothstep(.12,.04,length(q))*step(.45,h21(floor(vW.xz/2.6)));gEmit=neon*l*.9;gShade=.4;ao=1.;}
+  else if(P==16){ // open ground giving way to city paving
+    float r=length(vW.xz),n=vn(vW.xz*.045),n2=vn(vW.xz*.4),sl=1.-vLN.y;
+    vec3 wild=mix(base,uC2,smoothstep(.3,.75,n*.75+n2*.3))*(.75+.35*n2);wild=mix(wild,uC3,smoothstep(24.,46.,vW.y+n*14.)*.85);wild=mix(wild,base*.55,smoothstep(.14,.4,sl)*.7);
+    float pv=smoothstep(uPave+7.,uPave-7.,r+(n-.5)*46.);vec2 b=abs(fract(vW.xz/35.+.5)-.5)*35.,g=abs(fract(vW.xz/7.+.5)-.5)*7.;
+    float av=smoothstep(2.6,2.3,min(b.x,b.y)),st=smoothstep(.62,.5,min(g.x,g.y)),along=b.x<b.y?vW.z:vW.x,sd=b.x<b.y?vW.x:vW.z;
+    vec3 pav=mix(vec3(.50,.47,.40)*(.85+.25*n2),vec3(.13,.15,.16),max(av,st*.8));pav=mix(pav,vec3(.70,.49,.24),smoothstep(.12,.04,abs(min(b.x,b.y)-2.45)));
+    c=mix(wild,pav,pv);gRough=mix(.95,.45,av*pv);ao=1.;gShade=1.;
+    float ln=min(b.x,b.y),k=fract(along*.05*(fract(sd/35.+.5)>.5?1.:-1.)-uT*.35+h21(floor(vW.xz/35.+.5)));
+    float car=smoothstep(.34,.1,abs(ln-1.1))*smoothstep(0.,.1,k)*smoothstep(.2,.1,k),dots=smoothstep(.22,.05,abs(ln-2.05))*smoothstep(.3,.12,abs(fract(along/2.2)-.5));
+    gEmit=pv*(vec3(1.,.72,.4)*(car*(.3+1.4*night)+dots*(.1+1.1*night))+pav*vec3(1.,.6,.3)*night*.22);
+    float R2=length(vW.xz),ray=smoothstep(.12,.0,abs(fract(atan(vW.z,vW.x)*3.8197)-.5)*R2*.26);if(R2<19.){c=mix(vec3(.58,.54,.45),vec3(.70,.49,.24),max(ray,smoothstep(.3,.1,abs(R2-18.3))));gEmit=vec3(1.,.66,.32)*ray*night*.5*step(8.,R2);}
+    gH=n2*.25*(1.-pv);
+  }
   else if(P==14){
     float r=length(vW.xz),h=vW.y,sl=1.-vLN.y,n=vn(vW.xz*.06),n2=vn(vW.xz*.45),n3=vn(vW.xz*2.4);
     c=mix(vec3(.13,.235,.075),vec3(.30,.36,.13),n*.6+n2*.4)*(.8+.3*n3);
@@ -95,10 +124,13 @@ vec3 dress(vec3 base){
   else if(P==11){c=vec3(.07,.1,.1);gRough=.5;}
   else if(P==12){vec2 q=vW.xz*.35;float n=vn(q+uT*.25)*.6+vn(q*2.3-uT*.3)*.4;c=mix(vec3(.03,.13,.14),vec3(.08,.26,.26),n);gRough=.16;gMetal=.5;gEmit=lamp*pow(n,7.)*night*.2;ao=1.;gShade=1.;}
   else if(P==13){float n=vn(vW.xz*.09);vec2 b=abs(fract(vW.xz/9.)-.5);float rd=smoothstep(.44,.47,max(b.x,b.y));c=mix(vec3(.38,.36,.31),vec3(.2,.27,.25),n);c=mix(c,vec3(.12,.14,.14),rd);gEmit=vec3(1.,.66,.35)*rd*night*.5*smoothstep(.3,.7,vn(vW.xz*.5));ao=1.;}
-  if(P!=14&&P!=15)gEmit+=c*lamp*night*(1.-smoothstep(0.,4.,gy))*.17*step(vPart,7.5);
+#ifndef HULL
+  if(P!=14&&P!=15&&P!=16)gEmit+=c*lamp*night*(1.-smoothstep(0.,4.,gy))*.17*step(vPart,7.5);
   gEmit+=c*neon*dep*step(vPart,9.5)*(.022+.16*(1.-smoothstep(0.,5.,gy)))*max(.3,1.-.1*vInfo.z);
-  if(P!=14&&P!=12&&length(vW.xz)<60.){float wl=vW.y-uSea;c*=mix(vec3(.38,.46,.42),vec3(1.),smoothstep(.0,.9,wl+.25*vn(vW.xz*2.)));}
   float cl=smoothstep(.36,.62,vn(vW.xz*.0105+uT*.012)*.7+vn(vW.xz*.031+uT*.02)*.3);gShade*=mix(1.,mix(.62,1.05,cl),uDay*(1.-dep));
+#else
+  ao=1.;
+#endif
   return c*ao;
 }`)
   .replace('#include <color_fragment>',`#include <color_fragment>
@@ -110,6 +142,6 @@ if(rv<.05)gEmit+=vec3(1.,.55,.18)*(1.-rv/.05)*2.2;`)
   .replace('#include <metalnessmap_fragment>','float metalnessFactor=gMetal;')
   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nif(gH!=0.)normal=bump(normal,-vViewPosition,gH,faceDirection);')
   .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=gEmit;')
-  .replace('#include <opaque_fragment>','outgoingLight=(outgoingLight-totalEmissiveRadiance)*gShade+totalEmissiveRadiance;\n#include <opaque_fragment>');
+  .replace('#include <opaque_fragment>','outgoingLight=min((outgoingLight-totalEmissiveRadiance)*gShade,vec3(1.7))+min(totalEmissiveRadiance,vec3(3.));\nif(!(outgoingLight.r<9.&&outgoingLight.g<9.&&outgoingLight.b<9.))outgoingLight=vec3(0.);\n#include <opaque_fragment>');
 };
-
+return mat;}
