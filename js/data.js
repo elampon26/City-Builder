@@ -6,8 +6,16 @@ export const EMPIRES=[
  {n:'The Pelagic Choir',s:'Choir',c:'#5fd6c6',cap:13,lead:'Cantor Ysmene',agg:.7,bias:'sci',hair:'#cfe3df',hat:2,coat:'#2f7f7a',
   hi:'We heard your engines long before we saw you. The Choir has sung alone for a very long time. Come and be heard.'},
  {n:'The Thornwright League',s:'League',c:'#b99af0',cap:15,lead:'Warden Osric Thane',agg:1,bias:'gro',hair:'#6b4a2f',hat:3,coat:'#5d4a86',
-  hi:'Every world here was a rock until we planted it. We’d rather you didn’t build a street over one of ours.'}
+  hi:'Every world here was a rock until we planted it. We’d rather you didn’t build a street over one of ours.'},
+ // powers native to the outer sectors. They appear when their sector opens. deal: what a treaty with them is worth
+ {n:'The Patina Court',s:'Court',c:'#a4d65e',cap:28,sec:1,cov:.4,vet:1.2,lead:'Margravine Odette Verrin',agg:.75,bias:'ind',hair:'#e9e2d2',hat:5,coat:'#4d7a3a',deal:{sup:4},
+  hi:'We kept a court out here when your city was a fishing town. You’re very welcome, of course. Do mind the gardens.'},
+ {n:'The Lamplit Order',s:'Order',c:'#7aa2ff',cap:39,sec:2,cov:.46,vet:1.45,lead:'Prior Ansgar Wray',agg:.95,bias:'sci',hair:'#4a4038',hat:6,coat:'#34508c',deal:{sci:12,food:5},
+  hi:'Every lamp you can see, somebody stays up to tend. We don’t ask for much. Just don’t stand in the light.'},
+ {n:'The Crown Perpetual',s:'Crown',c:'#ff8cc3',cap:41,sec:3,cov:.55,vet:1.75,lead:'Ottoline the Ninth',agg:1.25,bias:'nav',hair:'#2c2230',hat:7,coat:'#93406c',deal:{food:25,sup:2},
+  hi:'There have been nine of me. Eight of them outlived an empire that wanted this sector. What did you say yours was called?'}
 ];
+export const DEAL={food:10,sup:2};
 export const TYPES={
  temperate:{n:'Temperate world',soil:3,ore:3,sea:.47,a:.9,cl:.55,col:['#0e4a5c','#4d7038','#a08a4e','#ece9de'],air:'#9fd0e0'},
  ocean:{n:'Ocean world',soil:4,ore:2,sea:.585,a:1,cl:.6,col:['#0b3f66','#4f8a63','#c8b57c','#eef0ea'],air:'#8fc8ea'},
@@ -32,15 +40,15 @@ export const WORLDS=[
  ['Juniper','jungle',48,64,1.05,-2,.26,'gran',['bast']],['Marrable','barren',70,62,.8,-2,.22,'dock'],['Vesperin','temperate',86,54,1.1,-2,.28,'arts',['bast']],['Hollin','jungle',34,62,.95,-1,0],['Cinderby','lava',60,76,1,-1,0],['Ambrose','gas',82,74,1.6,-1,0],
  // The Quiet Crown
  ['Regalia','temperate',-50,40,1.15,-2,.32,'arts',['bast','bast']],['Thistledown','jungle',-34,44,1,-2,.28,'gran'],['Argentry','ice',-20,50,.9,-2,.26,'acad',['bast']],['Coronel','desert',-64,50,.95,-2,.28,'mil',['bast']],['Sabline','ocean',-46,58,1.05,-2,.28,'gran',['bast']],
- ['Opaline','ice',-28,62,.85,-2,.24,'acad'],['Merrowin','ocean',-12,66,1,-2,.28,'arts',['bast']],['Gildersome','temperate',-76,64,1.1,-2,.3,'dock',['bast','bast']],['Fennimore','jungle',-60,70,1.05,-2,.28,'gran',['bast']],['Nocturne','barren',-40,76,.85,-1,0],['Pumice','lava',-20,82,.95,-1,0]
+ ['Opaline','ice',-28,62,.85,-2,.24,'acad'],['Merrowin','ocean',-12,66,1,-2,.28,'arts',['bast']],['Gildersome','temperate',-76,64,1.1,-2,.3,'dock',['bast','bast']],['Fennimore','jungle',-60,70,1.05,-2,.28,'gran',['bast']],['Nocturne','barren',-40,76,.85,-1,0],['Pumice','lava',-20,82,.95,-2,.26,'dock',['bast']]
 ];
 /* sectors open one after another. end: how many worlds are on the map once it opens; need: worlds you must hold */
 export const SECTORS=[{n:'The Gilded Reach',end:19},
- {n:'The Verdigris Shoals',end:30,need:5,x:9,z:-59,t:['There’s a way through the dust to the north. Eleven more worlds, and eight of them have been running themselves for centuries without asking anybody.','They’ve heard of us, too. Some would sooner join than fight. The other three powers are stretched thin already. This will slow them down.']},
- {n:'The Lantern Deeps',end:41,need:11,x:61,z:54,t:['South and east, past Dray. You can see it from here now: a whole field of lamps. Eleven worlds, eight of them free.','They keep Bastions. Letters first, I’d say. The rivals are spread thinner still.']},
- {n:'The Quiet Crown',end:52,need:18,x:-41,z:62,t:['The oldest cities in the dark, and not one of them ever lost a war. Nine free worlds, two empty ones, and nothing beyond them.','If they come over to us, nobody will ask who runs this place again. The other powers can barely keep up now.']}];
+ {n:'The Verdigris Shoals',end:30,need:5,x:9,z:-59,t:['There’s a way through the dust to the north. Eleven more worlds, and eight of them have been running themselves for centuries without asking anybody.','Somebody else is up there, too. I’ve seen green running lights, and they weren’t surprised to see me. The powers we already know are stretched thin. This will slow them down.']},
+ {n:'The Lantern Deeps',end:41,need:11,x:61,z:54,t:['South and east, past Dray. You can see it from here now: a whole field of lamps. Eleven worlds, eight of them free.','Lamps don’t light themselves. There’s an order of some kind that tends them, and they have warships. The old rivals are spread thinner still.']},
+ {n:'The Quiet Crown',end:52,need:18,x:-41,z:62,t:['The oldest cities in the dark, and not one of them ever lost a war. Nine are free worlds. One of them isn’t, and it’s the biggest thing out here.','She calls herself the Ninth. I’d have her as a friend if we can. The other powers can barely keep up now.']}];
 /* what a free world brings with it for as long as you hold it */
-export const TRADES={dock:{n:'Shipwrights',d:'14 supply',sup:14},gran:{n:'Granaries',d:'20 food',food:20},acad:{n:'Academy',d:'10 science',sci:10},arts:{n:'Artisans',d:'8 supply and 10 food',sup:8,food:10},mil:{n:'Militia',d:'three Lancers when it joins you',lan:3}};
+export const TRADES={dock:{n:'Shipwrights',d:'2.5 supply a minute',sup:2.5},gran:{n:'Granaries',d:'20 food',food:20},acad:{n:'Academy',d:'10 science',sci:10},arts:{n:'Artisans',d:'1.5 supply a minute and 10 food',sup:1.5,food:10},mil:{n:'Militia',d:'three Lancers when it joins you',lan:3}};
 /* five grades of ground. The top is worth many times the bottom, so where you farm and where you mine matters */
 export const SOIL=[0,.18,.55,1.15,2,3.1],ORE=[0,.32,.6,1,1.6,2.5],GRADE=['','Barren','Poor','Fair','Rich','Superb'];
 export const GROUND={3:{soil:5},17:{soil:5},2:{soil:4},6:{soil:4},16:{soil:4},8:{ore:5},9:{ore:4},1:{ore:4}};
@@ -49,14 +57,16 @@ export const SHIPS={
  ark:{n:'Ark',cost:4,atk:0,hp:26,spd:1,land:0,d:'Carries settlers. Used up when it founds a colony.'},
  lan:{n:'Lancer',cost:3,atk:3,hp:24,spd:1.35,land:1,d:'Quick escort. Cheap and good in numbers.'},
  reg:{n:'Regent',cost:8,atk:9,hp:84,spd:1.1,land:3,need:'regent',d:'Line cruiser. The backbone of a fleet.'},
- sov:{n:'Sovereign',cost:20,atk:27,hp:270,spd:.85,land:9,need:'sovereign',d:'A flagship the size of a district.'}
+ halb:{n:'Halberd',cost:14,atk:13,hp:120,spd:1,land:7,need:'halberd',d:'Siege cruiser. Triple damage to Bastions and city guns.'},
+ sov:{n:'Sovereign',cost:20,atk:27,hp:270,spd:.85,land:9,need:'sovereign',d:'A flagship the size of a district.'},
+ mer:{n:'Meridian',cost:50,atk:80,hp:860,spd:.75,land:25,need:'meridian',d:'The largest ship anyone has built. Worth three Sovereigns in a fight.'}
 };
 export const STATIONS={
  yard:{n:'Shipyard',cost:4,d:'Builds ships over this world.'},
  exch:{n:'Exchange',cost:3,d:'Trade wheel. 12 food, happier people, and envoys to independent worlds nearby.'},
  bast:{n:'Bastion',cost:6,d:'Armed fortress. Fights anything that attacks this world.'},
  obs:{n:'Observatory',cost:3,d:'More science, and a view of every world nearby.'},
- halo:{n:'The Halo',cost:25,cap:1,d:'A city in a ring around the capital. 60 supply, 60 food.'}
+ halo:{n:'The Halo',cost:25,cap:1,d:'A city in a ring around the capital. 6 supply a minute, 60 food.'}
 };
 export const POLICY={
  focus:{n:'Purpose',o:{gro:['Growth','Cities spread twice as fast'],ind:['Industry','Twice the supply, best on rich ore'],sci:['Science','Four times the science'],nav:['Navy','Strong garrison, cheaper ships']}},
@@ -67,6 +77,7 @@ export const TECH={
  regent:['Regent hulls','Unlocks the Regent cruiser'],arc:['Arc lances','Ships hit 25% harder'],facet:['Faceted shields','Ships take 25% more punishment'],slip:['Slipstream','Fleets travel 40% faster'],
  farm:['Sky farms','25% more food everywhere'],forge:['Moon foundries','25% more supply everywhere'],vert:['Vertical law','Cities spread 35% faster'],ears:['Long listening','40% more science'],
  dock:['Orbital terraces','One more station slot over every world'],corps:['Landing corps','Invasions take half the time'],voice:['Envoy college','Independent worlds join twice as fast. Rivals think better of you'],
+ halberd:['Halberd hulls','Unlocks the Halberd siege cruiser. Triple damage to Bastions and city guns','regent'],arc2:['Sunlances','Ships hit another 30% harder','arc'],facet2:['Mirrored hulls','Ships take another 30% more punishment','facet'],meridian:['Meridian hulls','Unlocks the Meridian, worth three Sovereigns','sovereign'],
  sovereign:['Sovereign hulls','Unlocks the Sovereign flagship','regent'],aegis:['Aegis grid','Bastions are twice as strong'],hearth:['Common hearth','Conquered worlds settle down much faster']
 };
 export const CAST={
@@ -95,21 +106,21 @@ export const ACTS=[
   goals:[{x:'Raise the Halo over Aurivane',f:s=>[s.st.halo||0,1],act:'halo'},{x:'Launch a Sovereign',f:s=>[s.ships.sov||0,1],act:'sov'},{x:'Cover all of Aurivane',f:s=>[s.capPct,100],act:'cap'}]},
  {t:'The Gilded Reach',open:[T('dovan','I took the lift up, the whole way, to see it from the Halo. One city, pole to pole, all lit. My grandmother’s grandmother rowed to school.'),
    T('sabine','One city. Now finish the map.')],
-  goals:[{x:'Hold 12 worlds',f:s=>[s.worlds,12],act:'war'},{x:'Every rival a friend, or gone',f:s=>[s.settled,3],act:'talk'}]},
+  goals:[{x:'Hold 12 worlds',f:s=>[s.worlds,12],act:'war'},{x:'Every rival a friend, or gone',f:s=>[s.settled,s.foes],act:'talk'}]},
  {t:'Past the edge',open:[T('sabine','The map we started with is full. The one we’ve got now isn’t.'),
    T('oriane','Most of those worlds have never answered to anyone. If they come in, I’d like it to be because they wanted to.')],
-  goals:[{x:'Open all three outer sectors',f:s=>[s.sec,3],act:'sector'},{x:'Bring in 8 independent worlds',f:s=>[s.f.indep||0,8],act:'indep'},{x:'Hold 24 worlds',f:s=>[s.worlds,24],act:'settle'}]},
+  goals:[{x:'Open all three outer sectors',f:s=>[s.sec,3],act:'sector'},{x:'Bring in 8 independent worlds',f:s=>[s.f.indep||0,8],act:'indep'},{x:'Hold 24 worlds',f:s=>[s.worlds,24],act:'settle'},{x:'Launch a Meridian',f:s=>[s.ships.mer||0,1],act:'mer'}]},
  {t:'An empire at rest',open:[T('oriane','There’s nobody left to argue with, Regent. I’m not sure what to do with my afternoons.'),T('ilario','I am. There’s always another floor.')],goals:[]}
 ];
 // what a Pathfinder may find: text, then two choices with an effect name
 export const FINDS={
- 1:{t:'Half buried in the dunes of Oriel is a ship from the first fleet, its lamps still burning. Its hold is full.',a:[['Strip it for parts','15 supply for good','sup15'],['Ask its log what it saw','A discovery is nearly finished','sci']]},
+ 1:{t:'Half buried in the dunes of Oriel is a ship from the first fleet, its lamps still burning. Its hold is full.',a:[['Strip it for parts','15 supply at once','sup15'],['Ask its log what it saw','A discovery is nearly finished','sci']]},
  5:{t:'Wend is hollow. Someone mined it long before us and left the galleries swept clean.',a:[['Move in','Colonies on barren worlds yield a third more','barren'],['Study the workings','A discovery is nearly finished','sci']]},
  4:{t:'Under the ice of Lume, a light answers every signal we send, always one beat late.',a:[['Keep answering','20% more science for good','lume'],['Leave it be','Rivals hear of our restraint. Relations improve','kind']]},
  8:{t:'Ashlar’s canyons are full of wrecks. A battle nobody remembers, and some of the hulls still hold air.',a:[['Refit two of them','Two Lancers join the fleet','lan2'],['Bury the dead','Every world’s loyalty rises','loyal']]},
- 27:{t:'Saffrine’s dunes have buried a shipyard whole. The cranes still turn if you clear the sand off them.',a:[['Dig it out','15 supply for good','sup15'],['Refit what’s inside','Two Lancers join the fleet','lan2']]},
+ 27:{t:'Saffrine’s dunes have buried a shipyard whole. The cranes still turn if you clear the sand off them.',a:[['Dig it out','15 supply at once','sup15'],['Refit what’s inside','Two Lancers join the fleet','lan2']]},
  28:{t:'Somebody planted Umberly in straight rows, a very long time ago, and then left it to grow.',a:[['Settle among the rows','A free colony on Umberly','colony'],['Work out who did it','A discovery is nearly finished','sci']]},
  38:{t:'Every tree on Hollin has a name carved in it. None of them are in a language we know.',a:[['Leave them standing','Every world’s loyalty rises','loyal'],['Copy the names down','A discovery is nearly finished','sci']]},
- 50:{t:'Nocturne has never had a sunrise. There are stairs cut into the dark side, going down.',a:[['Follow them','15 supply for good','sup15'],['Settle at the top','A free colony on Nocturne','colony']]},
+ 50:{t:'Nocturne has never had a sunrise. There are stairs cut into the dark side, going down.',a:[['Follow them','15 supply at once','sup15'],['Settle at the top','A free colony on Nocturne','colony']]},
  17:{t:'Halcyon’s sea sings at dusk. The crew has asked to stay.',a:[['Let them settle','A free colony on Halcyon','colony'],['Bring the song home','Every world’s loyalty rises','loyal']]}
 };

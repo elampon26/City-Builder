@@ -25,7 +25,7 @@ const plumeGeo=(()=>{const g=new THREE.CylinderGeometry(.10,1,1,18,1,true);g.tra
 class Fleet{constructor(sc,q=1){this.q=q;this.b=Object.fromEntries(KEYS.map(k=>[k,null]));this.sc=sc;this.pm=new THREE.InstancedMesh(plumeGeo,plumeMat,420);this.pm.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(1260),3);this.pm.frustumCulled=false;sc.add(this.pm);this.n=0}
   begin(){for(const k in this.b)this.b[k]?.begin();this.n=0}
   /* draw a ship. m is its placement, o its owner, burn how hard the engines run */
-  add(k,m,o,c=col(o),burn=1,seed=.3){const n=modelOf(k,o),b=this.b[n]??=new Batch(this.sc,geo(n,this.q),hull,8);b.mat4(m,c,seed,1);if(burn>0)for(const[x,y,z,r]of geo(n,this.q).userData.jets){if(this.n>=420)break;jm.makeScale(r*(5+7*burn),r*.80,r*.80).setPosition(x,y,z).premultiply(m);this.pm.setMatrixAt(this.n,jm);this.pm.instanceColor.setXYZ(this.n++,c[0],c[1],c[2])}}
+  add(k,m,o,c=col(o),burn=1,seed=.3){const n=modelOf(k,o),q=this.low&&k!=='bast'?(k==='sov'||k==='mer'?.5:.34):this.q,b=this.b[n+(q===this.q?'':'~')]??=new Batch(this.sc,geo(n,q),hull,8);b.mat4(m,c,seed,1);if(burn>0)for(const[x,y,z,r]of geo(n,this.q).userData.jets){if(this.n>=420)break;jm.makeScale(r*(5+7*burn),r*.80,r*.80).setPosition(x,y,z).premultiply(m);this.pm.setMatrixAt(this.n,jm);this.pm.instanceColor.setXYZ(this.n++,c[0],c[1],c[2])}}
   end(){for(const k in this.b)this.b[k]?.end();this.pm.count=this.n;this.pm.visible=this.n>0;this.pm.instanceMatrix.needsUpdate=this.pm.instanceColor.needsUpdate=true}}
 const jm=new THREE.Matrix4();
 /* shared night sky, drawn once into a cube */
@@ -44,7 +44,7 @@ const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=25
 const star=(s,k=1)=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,blending:THREE.AdditiveBlending,depthWrite:false,color:new THREE.Color(k,k*.86,k*.66)}));m.scale.setScalar(s);return m};
 
 /* ───────── The star map ───────── */
-const NW=WORLDS.length;
+const NW=WORLDS.length,NE=EMPIRES.length;
 export const sector=new THREE.Scene();lights(sector);
 const nodes=[],SB=new Fleet(sector,.34),ln=line(sector,420);export let floor;
 export const rad=w=>(w.type==='gas'?1.5:1.25)*Math.sqrt(w.size);
@@ -57,9 +57,9 @@ export function makeSector(){
   for(const w of M.S.w)addNode(w);
   const VS='varying vec2 u;varying vec2 w;void main(){u=uv;w=(uv-.5)*vec2(208.,-208.);gl_Position=vec4(position.xy,0.,1.);}';
   terr={rt:new THREE.WebGLRenderTarget(3072,3072,{depthBuffer:false,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,anisotropy:8}),s:new THREE.Scene(),c:new THREE.OrthographicCamera(-1,1,1,-1,0,1),k:''};
-  terr.s.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:uni,depthTest:false,depthWrite:false,vertexShader:VS,fragmentShader:`varying vec2 w;uniform vec4 nd[${NW}];uniform int nn;uniform vec3 cs[4];
-void main(){vec2 p=w;float I[5];vec2 G[5];for(int i=0;i<5;i++){I[i]=0.;G[i]=vec2(0.);}for(int i=0;i<${NW};i++){if(i>=nn)break;vec2 q=p-nd[i].xy;float d=dot(q,q)+7.,v=nd[i].w/d;vec2 g=-2.*q*v/d;int o=int(nd[i].z+.5);for(int k=0;k<4;k++)if(k==o){I[k]+=v;G[k]+=g;}}
- int A=0;for(int k=1;k<4;k++)if(I[k]>I[A])A=k;float a=I[A],e=(a-1.)/max(length(G[A]),1e-3);for(int k=0;k<4;k++)if(k!=A)e=min(e,(a-I[k])/max(length(G[A]-G[k]),1e-3));vec3 c=A==0?cs[0]:A==1?cs[1]:A==2?cs[2]:cs[3];
+  terr.s.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:uni,depthTest:false,depthWrite:false,vertexShader:VS,fragmentShader:`varying vec2 w;uniform vec4 nd[${NW}];uniform int nn;uniform vec3 cs[${NE}];
+void main(){vec2 p=w;float I[${NE}];vec2 G[${NE}];for(int i=0;i<${NE};i++){I[i]=0.;G[i]=vec2(0.);}for(int i=0;i<${NW};i++){if(i>=nn)break;vec2 q=p-nd[i].xy;float d=dot(q,q)+7.,v=nd[i].w/d;vec2 g=-2.*q*v/d;int o=int(nd[i].z+.5);for(int k=0;k<${NE};k++)if(k==o){I[k]+=v;G[k]+=g;}}
+ int A=0;for(int k=1;k<${NE};k++)if(I[k]>I[A])A=k;float a=I[A],e=(a-1.)/max(length(G[A]),1e-3);for(int k=0;k<${NE};k++)if(k!=A)e=min(e,(a-I[k])/max(length(G[A]-G[k]),1e-3));vec3 c=vec3(0.);for(int k=0;k<${NE};k++)if(k==A)c=cs[k];
  float s=.07,L=smoothstep(.13+s,.13-s,abs(e-.16)),L2=smoothstep(.045+s,.045-s,abs(e-.62))*.55,f=smoothstep(-s,s,e);float tick=smoothstep(.09,.03,abs(fract((p.x+p.y)*.5)-.5))*smoothstep(3.4,.62,e)*step(.62,e);
  gl_FragColor=vec4(c*max(max(L,L2)*.95,f*(.030+.10*tick+.10*smoothstep(3.,0.,e))),1.);}`})));
   floor=new THREE.Mesh(new THREE.PlaneGeometry(330,330).rotateX(-PI/2),new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{...uni,T:{value:terr.rt.texture}},vertexShader:'varying vec2 w;void main(){w=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -73,8 +73,8 @@ let terr=null,rings=null;
 export function territory(R){const S=M.S,k=S.w.map(w=>w.owner+(w.seen?'s':'')+Math.round(w.c*(w.owner<0?0:16))).join();if(k===terr.k)return;terr.k=k;let i=0,n=0;for(const w of S.w){const o=w.seen||w.owner===0?w.owner:-1;if(o>=0)uni.nd.value[n++].set(w.x,w.z,o,42+w.c*w.size*40);const c=col(w.seen?w.owner:-1),d=w.seen?.62:.18;for(const s of[1,1.34]){m4.makeScale(s,1,s).setPosition(w.x,.02,w.z);rings.setMatrixAt(i,m4);rings.instanceColor.setXYZ(i++,c[0]*d/s/s,c[1]*d/s/s,c[2]*d/s/s)}}uni.nn.value=n;rings.count=i;rings.instanceMatrix.needsUpdate=rings.instanceColor.needsUpdate=true;R.setRenderTarget(terr.rt);R.render(terr.s,terr.c);R.setRenderTarget(null)}
 const m4=new THREE.Matrix4(),qx=new THREE.Quaternion(),v1=new THREE.Vector3(),v2=new THREE.Vector3(),v3=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0),FX=new THREE.Vector3(1,0,0);
 const pose=(p,dir,s,roll=0)=>{const x=v2.copy(dir).normalize(),z=v3.crossVectors(x,UP).normalize(),y=new THREE.Vector3().crossVectors(z,x);m4.makeBasis(x,y,z);if(roll)m4.multiply(new THREE.Matrix4().makeRotationX(roll));m4.scale(new THREE.Vector3(s,s,s));m4.setPosition(p);return m4};
-export const biggest=s=>['sov','reg','lan','ark','path'].find(k=>s[k]);
-const SZ={sov:.13,reg:.19,lan:.34,ark:.24,path:.34};
+export const biggest=s=>['mer','sov','halb','reg','lan','ark','path'].find(k=>s[k]);
+const SZ={mer:.105,halb:.18,sov:.13,reg:.19,lan:.34,ark:.24,path:.34};
 export const fleetPos=(f,o=new THREE.Vector3())=>{const a=M.W(f.at);if(f.to<0){const n=nodes[a.id],an=f.o*1.6+U.uT.value*.16+a.id,r=rad(a)+1.15+f.o*.12;return o.set(a.x+Math.cos(an)*r,lift(a)+.15,a.z+Math.sin(an)*r)}const b=M.W(f.to),k=f.k*f.k*(3-2*f.k);return o.set(a.x+(b.x-a.x)*k,lift(a)+(lift(b)-lift(a))*k+Math.sin(k*PI)*1.6,a.z+(b.z-a.z)*k)};
 const known=f=>f.o===0||M.W(f.at).seen||(f.to>=0&&M.W(f.to).seen);
 /* faint points of light where a sector is still closed */
@@ -90,7 +90,7 @@ export function drawSector(dt,ui){
     else{const an=f.o*1.6+U.uT.value*.16+f.at;SB.add(k,pose(v1,new THREE.Vector3(-Math.sin(an),0,Math.cos(an)),SZ[k]),f.o,c,.12)}}
   for(const w of S.w)if(w.seen){L.push([w.x,0,w.z,w.x,lift(w)-rad(w),w.z,col(w.owner),.5,.15]);w.st.forEach((s,i)=>{if(s==='halo')return;const a=i*2.1+U.uT.value*.1+1,r=rad(w)+.55;SB.add(s,m4.makeRotationY(-a).scale(new THREE.Vector3(.075,.075,.075)).setPosition(w.x+Math.cos(a)*r,lift(w)-.1+.18*(i%2),w.z+Math.sin(a)*r),w.owner,col(w.owner),0)})}
   if(ui.from!==undefined&&ui.from>=0){const a=S.w[ui.from];for(const w of S.w)if(w.id!==a.id&&(ui.sel<0||ui.sel===w.id))L.push([a.x,lift(a),a.z,w.x,lift(w),w.z,COL[0],.10+(ui.sel===w.id?.8:0),.25+(ui.sel===w.id?.8:0)])}
-  for(const[a,b]of S.tr){const p=S.w[EMPIRES[a].cap],q=S.w[EMPIRES[b].cap];if(p.seen&&q.seen)for(let i=0;i<3;i++){const k=(U.uT.value*.035+i/3)%1;v1.set(p.x+(q.x-p.x)*k,lift(p)+Math.sin(k*PI)*1.2,p.z+(q.z-p.z)*k);SB.add('trade',pose(v1,new THREE.Vector3(q.x-p.x,0,q.z-p.z),.22),0,[.9,.8,.55],.8)}}
+  for(const[a,b]of S.tr){const p=S.w[M.capOf(a)],q=S.w[M.capOf(b)];if(p?.seen&&q?.seen)for(let i=0;i<3;i++){const k=(U.uT.value*.035+i/3)%1;v1.set(p.x+(q.x-p.x)*k,lift(p)+Math.sin(k*PI)*1.2,p.z+(q.z-p.z)*k);SB.add('trade',pose(v1,new THREE.Vector3(q.x-p.x,0,q.z-p.z),.22),0,[.9,.8,.55],.8)}}
   for(const b of S.ba){const w=S.w[b.w];if(!w.seen)continue;for(let i=0;i<9;i++){const a=rnd()*6.3,r=rad(w)+.5+rnd()*1.2,y=lift(w)+rnd()*1.4-.7,q=rnd()*6.3,r2=rad(w)+.5+rnd()*1.2;if(rnd()<.55)L.push([w.x+Math.cos(a)*r,y,w.z+Math.sin(a)*r,w.x+Math.cos(q)*r2,y+rnd()-.5,w.z+Math.sin(q)*r2,rnd()<.5?col(b.o[0]):col(b.o[1]),2.2,.5])}}
   SB.end();ln.set(L)}
 
@@ -115,7 +115,7 @@ let spikePts=[],lastC=-1;
 export const slotPos=(i,o=new THREE.Vector3())=>{const a=.55+i*1.21+U.uT.value*.012,r=14.4+(i%2)*1.1;return o.set(Math.sin(a)*r,1.1-(i%3)*1.35,Math.cos(a)*r)};
 export const BC=new THREE.Vector3(1.5,2.4,18.5),BS=.36;
 const beams=[],bms=[];
-const SO={sov:.17,reg:.21,lan:.30,ark:.25,path:.28};
+const SO={mer:.155,halb:.21,sov:.17,reg:.21,lan:.30,ark:.25,path:.28};
 export function drawOver(dt,w,watch){
   setCity(P.material,w,P);P.rotation.y=0;spinner.rotation.y+=watch?0:dt*.012;moon.position.set(Math.sin(U.uT.value*.02+2)*34,6,Math.cos(U.uT.value*.02+2)*34);
   traffic.rotation.y=spinner.rotation.y;traffic.material.uniforms.n.value=w.owner>=0||w.owner===-2?Math.min(1,.12+w.c*1.1):0;
@@ -123,11 +123,11 @@ export function drawOver(dt,w,watch){
   const hl=w.st.includes('halo');for(const c of spinner.children)if(c.userData.ring)c.visible=!hl;P.material.uniforms.ring.value=ringed(w)&&!hl?1:0;
   spikes.mesh.rotation.y=spinner.rotation.y;
   const cap=M.isCap(w);lift1.visible=w.c>.3&&cap&&w.type!=='gas';if(lift1.visible){const q=hubs(w)[0].clone().applyAxisAngle(UP,spinner.rotation.y);lift1.scale.y=6.5;lift1.position.copy(q).multiplyScalar(13.2);lift1.quaternion.setFromUnitVectors(UP,q)}
-  OB.begin();halo.begin();const L=[],c=col(w.owner);
+  OB.low=watch?watch.u.length>10:M.at(w).reduce((a,f)=>a+M.count(f),0)>12;OB.begin();halo.begin();const L=[],c=col(w.owner);
   w.st.forEach((s,i)=>{if(s==='halo'){m4.makeRotationFromEuler(new THREE.Euler(.32,U.uT.value*.01,.1)).scale(v2.set(.385,.385,.385));halo.mat4(m4,c,.3,.8);return}if(watch&&s==='bast')return;slotPos(i,v1);const a=Math.atan2(v1.x,v1.z);m4.makeRotationY(a+(s==='exch'?U.uT.value*.05:0)).scale(v2.set(.3,.3,.3)).setPosition(v1);if(s==='exch'){m4.makeRotationFromEuler(new THREE.Euler(.35,U.uT.value*.06,.15)).scale(v2.set(.3,.3,.3)).setPosition(v1)}OB.add(s,m4,w.owner,c,0,.2+i*.17)});
   if(watch){for(const u of watch.u){const cl=col(u.o);v1.set(u.x,u.y,u.z).multiplyScalar(BS).add(BC);if(u.k==='bast'){OB.add('bast',m4.makeRotationY(b0(u)).scale(v2.set(.3,.3,.3)).setPosition(v1),u.o,cl,0,.4);continue}if(u.k==='gun'){OB.add('bast',m4.makeRotationY(b0(u)*2).scale(v2.set(.11,.11,.11)).setPosition(v1),u.o,cl,0,.4);continue}const d=new THREE.Vector3(u.vx,u.vy*.6,u.vz);if(d.lengthSq()<.01)d.set(u.s?-1:1,0,0);u.fd=u.fd?new THREE.Vector3(u.fd.x,u.fd.y,u.fd.z).lerp(d.normalize(),Math.min(1,dt*2.5)):d.normalize();OB.add(u.k,pose(v1,u.fd,SO[u.k]*.85,u.k==='lan'?Math.max(-.7,Math.min(.7,(u.fd.x*u.vz-u.fd.z*u.vx)*.25)):0),u.o,cl,1.2)}
     for(const e of M.fx)if(e.w===w.id){if(e.k==='shot'){const a=watch.u.find(u=>u.i===e.a),b=watch.u.find(u=>u.i===e.b);if(a&&b)beams.push({a:[a.x,a.y,a.z],b:[b.x+rnd()-.5,b.y+rnd()-.5,b.z+rnd()-.5],c:col(e.o),t:.28,m:.28,big:e.big})}else bms.push({x:e.x,y:e.y,z:e.z,r:e.r,t:0})}}
-  else{let i=0;for(const f of M.at(w))for(const k of['sov','reg','ark','lan','path'])for(let n=0;n<(f.ships[k]||0)&&i<64;n++,i++){const own=f.o===w.owner||w.owner<0,row=i%14,lay=i/14|0,a=(own?.12:1.5)-row*.125-lay*.06+U.uT.value*.006,r=13.3+lay*.9+(k==='sov'?1.4:0),y=3.4+lay*.75+(row%2)*.35-row*.16;v1.set(Math.sin(a)*r,y,Math.cos(a)*r);OB.add(k,pose(v1,new THREE.Vector3(Math.cos(a),0,-Math.sin(a)),SO[k]),f.o,col(f.o),.22)}
+  else{let i=0;for(const f of M.at(w))for(const k of['mer','sov','halb','reg','ark','lan','path'])for(let n=0;n<(f.ships[k]||0)&&i<64;n++,i++){const own=f.o===w.owner||w.owner<0,row=i%14,lay=i/14|0,a=(own?.12:1.5)-row*.125-lay*.06+U.uT.value*.006,r=13.3+lay*.9+(k==='mer'?2.4:k==='sov'?1.4:0),y=3.4+lay*.75+(row%2)*.35-row*.16;v1.set(Math.sin(a)*r,y,Math.cos(a)*r);OB.add(k,pose(v1,new THREE.Vector3(Math.cos(a),0,-Math.sin(a)),SO[k]),f.o,col(f.o),.22)}
     for(const e of M.fx)if(e.w===w.id&&e.k==='boom')bms.push({x:e.x,y:e.y,z:e.z,r:e.r,t:0})}
   for(let i=beams.length;i--;){const b=beams[i];b.t-=dt;if(b.t<=0||!watch){beams.splice(i,1);continue}const k=b.t/b.m*(b.big?5:3),q=x=>[x[0]*BS+BC.x,x[1]*BS+BC.y,x[2]*BS+BC.z],A=q(b.a),B=q(b.b);L.push([...A,...B,b.c,k,k*.7]);if(b.big)for(const d of[.02,-.02])L.push([A[0],A[1]+d,A[2],B[0],B[1]+d,B[2],b.c,k,k*.7])}
   let n=0;for(let i=bms.length;i--;){const b=bms[i];b.t+=dt*1.5;if(b.t>1){bms.splice(i,1);continue}if(n>58)continue;const s=b.r*BS*(.25+1.1*Math.sqrt(b.t)),k=Math.pow(1-b.t,2);for(const[z,c]of[[1,[1.6,.62,.2]],[.55,[4,2.8,1.6]]]){m4.makeScale(s*z,s*z,s*z).setPosition(b.x*BS+BC.x,b.y*BS+BC.y,b.z*BS+BC.z);booms.setMatrixAt(n,m4);booms.instanceColor.setXYZ(n++,c[0]*k,c[1]*k,c[2]*k)}}
@@ -138,7 +138,7 @@ export function drawOver(dt,w,watch){
 const b0=u=>u.ph+U.uT.value*.1;
 /* pictures of each ship and station for the panels */
 export function thumbs(R,out,worlds){const s=new THREE.Scene();lights(s);s.environment=sector.environment;s.environmentIntensity=.8;const c=new THREE.PerspectiveCamera(22,1.5,.1,400);R.setPixelRatio(1);R.setSize(264,176,false);R.setClearColor(0,0);
-  for(const k of['path','ark','lan0','reg0','sov0','yard','exch','bast','obs','halo']){const b=new Batch(s,geo(k),hull,1);b.begin();b.mat4(m4.identity(),COL[0],.3,1);b.end();b.geo.computeBoundingSphere();const r=b.geo.boundingSphere.radius*(k==='halo'?.80:['yard','exch','bast','obs'].includes(k)?.80:.66),o=b.geo.boundingSphere.center,st=['yard','exch','bast','obs','halo'].includes(k);c.position.set(o.x+r*(st?2.6:2.7),o.y+r*(k==='halo'?2.7:1.7),o.z+r*(st?4:3.7));c.lookAt(o);R.clear();R.render(s,c);out[k.replace('0','')]=R.domElement.toDataURL('image/png');s.remove(b.mesh)}
+  for(const k of['path','ark','lan0','reg0','halb0','sov0','mer0','yard','exch','bast','obs','halo']){const b=new Batch(s,geo(k),hull,1);b.begin();b.mat4(m4.identity(),COL[0],.3,1);b.end();b.geo.computeBoundingSphere();const r=b.geo.boundingSphere.radius*(k==='halo'?.80:['yard','exch','bast','obs'].includes(k)?.80:.66),o=b.geo.boundingSphere.center,st=['yard','exch','bast','obs','halo'].includes(k);c.position.set(o.x+r*(st?2.6:2.7),o.y+r*(k==='halo'?2.7:1.7),o.z+r*(st?4:3.7));c.lookAt(o);R.clear();R.render(s,c);out[k.replace('0','')]=R.domElement.toDataURL('image/png');s.remove(b.mesh)}
 faces={s,c,worlds};for(const n of nodes)face(R,n)}
 let faces=null;function face(R,n){const{s,c,worlds}=faces;R.setPixelRatio(1);R.setSize(150,150,false);R.setClearColor(0,0);c.aspect=1;c.updateProjectionMatrix();const m=n.m.clone();m.position.set(0,0,0);s.add(m);const a=n.a.clone();a.position.set(0,0,0);s.add(a);const r=rad(n.w);n.m.material.uniforms.dim.value=1;n.m.material.uniforms.th.value=-1;c.position.set(r*1.2,r*1.3,r*6);c.lookAt(0,0,0);R.clear();R.render(s,c);worlds[n.w.id]=R.domElement.toDataURL('image/png');s.remove(m,a)}
 export const grow=()=>{while(nodes.length<M.S.w.length)addNode(M.S.w[nodes.length]);nodes.forEach((n,i)=>{if(M.S.w[i])n.w=M.S.w[i]});haze()};
