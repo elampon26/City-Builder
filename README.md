@@ -62,3 +62,14 @@ Envoys have a chance of success, shown before you send them. A refusal makes the
 ## Ships
 
 Lancer, Regent, Halberd (triple damage to Bastions and city guns), Sovereign and Meridian. The last three need discoveries.
+
+## Far regions
+
+Three more regions open at 25, 33 and 42 worlds held, for 91 worlds in all. The Amber Drift has the Kestrel Free Port (one world) and the Sisters of Ambrel (three). The Broken Stair belongs to the Ninefold Wall and the Far Shore to the Long Regency, with five fortified worlds each, plus the one-world Hermitage.
+
+- **Jump gates** go over your capital and marked gate sites. Fleets pass between any two in 3 seconds.
+- **Platforms** depend on the kind of world. A capital can hold anything.
+- **Orders**: a red light marks a world you have just gained and not yet given a purpose.
+- **Purposes**: City spreads three times as fast and lifts worlds nearby, Industry makes about three times the supply, Science seven times the science, and Navy builds ships a third cheaper, doubles the guns and makes stationed ships fight 50% harder.
+- **Proud worlds** turn envoys away about 95% of the time until they get what they want.
+- **Gas giants** have floating cities you can visit.
