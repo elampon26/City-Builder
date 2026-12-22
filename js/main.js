@@ -3,16 +3,16 @@ import * as THREE from 'three';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
-import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {EMPIRES,TYPES,SHIPS,STATIONS,POLICY,TECH,CAST,ACTS,FINDS,GRADE,SECTORS,TRADES,ZONES,RANKS,RANKXP,TRACK,SPEC,RELIC,TRAITS,CAPTAINS,NAMES,DEF} from './data.js';
 import * as M from './sim.js';
 import {U} from './material.js';
-import {AtmospherePass} from './post.js';
+import {AtmospherePass,FinishPass} from './post.js';
 import {portrait} from './portrait.js';
 import * as X from './space.js';
 import {setRenderer} from './planet.js';
 import {studio} from './hull.js';
 import * as F from './surface.js';
+import {Qual} from './weather.js';
 const $=i=>document.getElementById(i),PI=Math.PI,cl=(v,a,b)=>Math.min(b,Math.max(a,v)),KEY='aurivane.reach.v1',W=M.W;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(M.S))}catch{}};
 
@@ -22,12 +22,12 @@ const canvas=$('view'),R=new THREE.WebGLRenderer({canvas,antialias:false,powerPr
 R.toneMapping=THREE.NeutralToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;R.shadowMap.autoUpdate=false;
 const cam=new THREE.PerspectiveCamera(40,1,.3,3000),comp=new EffectComposer(R,new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:4,depthTexture:new THREE.DepthTexture(4,4,THREE.UnsignedIntType)})),rp=new RenderPass(X.sector,cam),atm=new AtmospherePass(),bloom=new UnrealBloomPass(new THREE.Vector2(4,4),.4,.6,1);
 {const f=bloom.setSize.bind(bloom);bloom.setSize=(w,h)=>f(w*.5,h*.5)}
-atm.cam=cam;comp.addPass(rp);comp.addPass(atm);comp.addPass(bloom);comp.addPass(new OutputPass());
+atm.cam=cam;comp.addPass(rp);comp.addPass(atm);comp.addPass(bloom);const fin=new FinishPass();comp.addPass(fin);
 let view='sector';
 let pr=1,Wd=1,Hd=1,cheap=0;
 function size(){Wd=innerWidth;Hd=innerHeight;const q=view==='surface'&&TOUCH&&!M.S?.gfx?Math.min(pr,1):pr;R.setPixelRatio(q);R.setSize(Wd,Hd,false);comp.setPixelRatio(q);comp.setSize(Wd,Hd);cam.aspect=Wd/Hd;cam.fov=Wd<Hd?54:40;cam.updateProjectionMatrix()}
 addEventListener('resize',size);
-function gfx(){const g=M.S.gfx||0,d=devicePixelRatio||1;cheap=half=0;atm.shared.on.value=g===2?0:1;U.uRoom.value=g===2?0:1;pr=g===1?Math.min(d,2):g===2?1:Math.min(d,TOUCH?1.25:1.5);size()}
+function gfx(){const g=M.S.gfx||0,d=devicePixelRatio||1;cheap=half=0;Qual.steps.value=g===2?8:14;atm.shared.on.value=g===2?0:1;U.uRoom.value=g===2?0:1;pr=g===1?Math.min(d,2):g===2?1:Math.min(d,TOUCH?1.25:1.5);size()}
 
 /* ───────── Views: the Reach, a planet, its surface ───────── */
 let here=0,swap=false,sel=-1,watch=null;
@@ -100,7 +100,7 @@ function plate(){const e=M.econ[0],tr=e.inc||0,p=M.S.prog[0]/M.need(0),h=`<div c
 $('plate').onclick=e=>{const k=e.target.closest('[data-m]')?.dataset.m,q=M.econ[0];if(k==='cap')return focus(0);if(k==='sup')return $('menu').hidden||$('menu').dataset.k!=='sup'?supply():$('menu').hidden=true;if(k)toast({food:'Farms on your worlds, less what your cities eat. Below zero, no city grows. Spare food makes every city grow faster, up to 60%.',sup:``,sci:'Fills up from science. Each time it does, you choose a discovery.'}[k],6500)};
 function goal(){const a=ACTS[Math.min(M.S.act,ACTS.length-1)],h=`<small>Act ${M.S.act+1}</small><b>${a.t}</b>`+(a.goals.length?a.goals.map((g,i)=>{const[x,n]=g.f(M.S.stats),d=M.S.done[i];return`<button class="g ${d?'ok':''}" data-g="${i}"><i></i><span>${g.x}</span>${!d&&n>1?`<em>${Math.min(x,n)}/${n}</em>`:''}</button>`}).join(''):'<p>No orders left to give. The Reach is yours to shape.</p>')+(M.nextSector()?`<button class="g nx" data-nx><i></i><span>${M.nextSector().n} opens</span><em>${M.S.stats.worlds>=M.nextSector().need?'soon':`${M.S.stats.worlds}/${M.nextSector().need} worlds`}</em></button>`:'');if(h!==lastGoal)patch($('goal'),lastGoal=h)}
 $('goal').onclick=e=>{if(e.target.closest('[data-nx]')&&!talking)return show('sector');const b=e.target.closest('[data-g]');if(b&&!talking&&!M.S.done[+b.dataset.g])show(M.goals()[+b.dataset.g].act)};
-function top(){$('pace').innerHTML=[[0,'Pause'],[1,'1×'],[2,'2×'],[4,'4×']].map(([v,n])=>`<button data-v="${v}" class="${M.S.speed===v?'on':''}">${n}</button>`).join('')}
+function top(){$('pace').innerHTML=[[0,'Pause'],[1,'1x'],[2,'2x'],[4,'4x']].map(([v,n])=>`<button data-v="${v}" class="${M.S.speed===v?'on':''}">${n}</button>`).join('')}
 $('pace').onclick=e=>{const v=e.target.dataset?.v;if(v!==undefined){M.S.speed=+v;top()}};
 function ladder(){const i=sel>=0?sel:here;patch($('views'),[['sector','Map'],['planet','Orbit'],['surface','Surface']].map(([v,n])=>`<button data-v="${v}" class="${view===v?'on':''}" aria-label="${n}" ${v==='surface'&&!canLand(W(i))||v==='planet'&&!W(i).seen?'disabled':''}>${I[v]}<span>${n}</span></button>`).join(''))}
 $('views').onclick=e=>{const v=e.target.closest('[data-v]')?.dataset.v;if(v)go(v,v==='sector'?here:sel>=0?sel:here)};
@@ -328,12 +328,12 @@ function step(dt){
   camera(dt);X.territory(R);
   if(view==='sector')X.drawSector(dt,{sel,far:V.d>150,path:pk?.path&&pk.to!==null?pk.path:null,cam:V});else if(view==='planet')X.drawOver(dt,W(here),watch);
   if(view==='surface'){const l=F.drawSurface(dt,cam,V,atm);atm.enabled=true;bloom.strength=.1+.24*l.nt;R.toneMappingExposure=1.02+.12*l.nt;if(fr%(cheap?12:6)===0)R.shadowMap.needsUpdate=true}else{atm.enabled=false;U.uNight.value=.62;U.uDay.value=0;bloom.strength=view==='sector'?.26:.22;R.toneMappingExposure=1.06}
-  M.fx.length=0;labels();
+  fin.uniforms.T.value=fr*.37;fin.uniforms.vig.value=view==='surface'?.34:.62;if(view==='planet'&&(!cheap||fr%2))R.shadowMap.needsUpdate=true;M.fx.length=0;labels();
   q4+=dt;if(q4>.25){q4=0;if(M.check())chime(2);while(M.news.length){const n=M.news.shift();if(n.k==='bad'&&/gathering a fleet|declared war/.test(n.m)&&M.S.speed>1){M.S.speed=1;top()}toast(n.m,n.k==='bad'?5600:3600);if(n.k==='bad'||n.k==='battle')chime(3);if(n.k==='good')chime(2)}chatter();plate();goal();advise();sheet();hud();if(!$('menu').hidden&&$('menu').dataset.k==='pow'&&fr%8===0&&0)powers()}
   sv+=dt;if(sv>6){sv=0;save();ladder()}}
 let half=0,skip=0;
 function frame(t){if(stopped)return;requestAnimationFrame(frame);if(half&&(skip^=1))return;const raw=t-last;last=t;if(raw<=0)return;const dt=Math.min(.05,raw/1000);fr++;step(dt);comp.render(dt);
-  if(M.S.gfx)return;if(raw<250)ft+=(raw-ft)*.04;if(fr>45&&t-slowT>1200){const m=Math.min(devicePixelRatio||1,1.75);if(half?ft>40:ft>21){slowT=t;ft=half?33:17;if(pr>1.05){pr=Math.max(1,pr*.86);size()}else if(!cheap){cheap=1;atm.shared.on.value=0;U.uRoom.value=0}else if(!half){half=1;ft=33}else if(pr>.75){pr*=.88;size()}}else if(ft<17.6&&!cheap&&pr<m-.05&&t-slowT>9000){pr=Math.min(m,pr*1.07);size();slowT=t}}}
+  if(M.S.gfx)return;if(raw<250)ft+=(raw-ft)*.04;if(fr>45&&t-slowT>1200){const m=Math.min(devicePixelRatio||1,1.75);if(half?ft>40:ft>21){slowT=t;ft=half?33:17;if(pr>1.05){pr=Math.max(1,pr*.86);size()}else if(!cheap){cheap=1;Qual.steps.value=9;atm.shared.on.value=0;U.uRoom.value=0}else if(!half){half=1;ft=33}else if(pr>.75){pr*=.88;size()}}else if(ft<17.6&&!cheap&&pr<m-.05&&t-slowT>9000){pr=Math.min(m,pr*1.07);size();slowT=t}}}
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();save();stopped=true;$('fade').style.opacity=1;$('boot').style.opacity=1;$('boot').style.pointerEvents='auto';$('bootmsg').innerHTML='The graphics stopped. Your empire is saved.<br><button class="btn pri" onclick="location.reload()">Reopen</button>'});
 function begun(){const c=M.S.w[0];pk=null;sel=-1;watch=null;talking=null;$('talk').hidden=true;$('ui').classList.remove('talk');M.news.length=0;Object.assign(Q,{x:c.x,z:c.z},SPOT.sector);if(view!=='sector'){view='sector';rp.scene=X.sector}Object.assign(V,Q,{d:95});here=0;gfx();top();ladder();plate();goal();lastSheet='';sheet();if(M.S.stage==='intro')act();if(M.S.moved||M.S.relief)hush=performance.now()+2500;if(M.S.moved){const q=M.S.moved;delete M.S.moved;setTimeout(()=>talk([{who:'sabine',t:`I’ve reorganized the navy. No more swarms. From now on it’s a handful of fleets, and every ship in them has a name. I kept your ${q.kept===1?'best ship':q.kept+' best ships'}.`},...(q.extra||q.mon?[{who:'sabine',t:`The other ${q.extra} are defending your worlds now. ${q.mon} became Monitors, and the rest went into shields, guns and better armor. Your spare supply went the same way.`}]:[]),{who:'dovan',t:'And look up now and then. We’ve finally charted the belts and the moons. Rock, no people, and more supply than any planet will give you.'},{who:'oriane',t:'Open Fleets when you have a minute. Your captains would like to be told what they’re for.'}],save),900)}if(M.S.relief){delete M.S.relief;setTimeout(()=>talk([{who:'sabine',t:'I’ve talked everyone into a ceasefire. Five minutes, no attacks. And I’ve brought in five Lancers from the reserve. They’re stationed at home until you say otherwise.'},{who:'sabine',t:'From here on, nobody hits us without warning. When they start gathering ships, you’ll hear it from me. Open Fleets to see where everyone’s stationed, and to move them.'}]),900)}save()}
 /* prepare every scene's shaders while the title is up, so nothing stalls on first use */

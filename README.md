@@ -37,9 +37,9 @@ Then open http://localhost:8000. There is no build step.
 | `js/planet.js` | Worlds: painted once into textures, then lit, with the city spreading over them |
 | `js/ships.js`, `js/hull.js` | Ships and stations for each empire, and their finish |
 | `js/models.js` | City towers |
-| `js/material.js`, `js/sky.js`, `js/post.js` | Materials, sky and screen effects |
+| `js/material.js`, `js/sky.js`, `js/post.js` | Materials, sky, shadows between towers and the final color finish |
 | `city/` | The original city builder |
-| `vendor/` | three.js 0.186.1 (MIT) |
+| `vendor/` | three.js 0.186.1 (MIT), Poiret One and Josefin Sans (OFL) |
 
 ## Fleets and ships
 
