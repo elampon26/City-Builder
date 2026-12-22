@@ -38,3 +38,11 @@ Then open http://localhost:8000. There is no build step.
 | `js/material.js`, `js/sky.js`, `js/post.js` | Materials, sky and screen effects |
 | `city/` | The original city builder |
 | `vendor/` | three.js 0.186.1 (MIT) |
+
+## Fleets and war
+
+- **Fleets** (top right) lists every world you own, the ships stationed there and its defense strength. "Bring ships" and "Move" send ships between worlds. The same controls are on each world's Ships tab.
+- Every settled world has guns of its own. Stationed ships and Bastions add to them.
+- Rivals gather before they attack you, and you see the target and a countdown. Only one offensive is aimed at you at a time.
+- A captured world is secure for 3 minutes. If you lose one, rivals pause and you get extra supply for 4 minutes.
+- **Menu > Rivals** sets how hard they press: calm, balanced or fierce.
