@@ -49,6 +49,16 @@ Then open http://localhost:8000. There is no build step.
 
 ## Sectors
 
-The map starts with 19 worlds. Three more sectors open at 5, 11 and 18 worlds held, adding 33 worlds, 25 of them independent. Independent worlds join by envoy (two missions at a time, sent from an Exchange nearby) or by force, and each brings a trade such as extra supply, food or science. Every sector that opens slows the rival empires for good. Rivals stay out of a new sector for 7 minutes and never hold more than two worlds in one.
+The map starts with 19 worlds. Three more sectors open at 5, 11 and 18 worlds held, adding 33 worlds, 25 of them independent. Independent worlds join by envoy (two missions at a time, sent from an Exchange nearby) or by force, and each brings a trade such as extra supply, food or science. Each outer sector is also home to a power of its own: the Patina Court, the Lamplit Order and the Crown Perpetual. Their crews are 20%, 45% and 75% stronger ship for ship, and their treaties are worth more. Every sector that opens slows the powers you already know for good.
 
-Supply builds up steadily on every world you hold, and changes ease in rather than jumping. The number beside Supply shows how fast it is moving.
+## Supply
+
+Supply is income. Every world you hold adds supply each minute for as long as you hold it, and the total never runs back down. Tap Supply to see what each world makes. Ships and stations use supply while they exist and give it back when they are gone.
+
+## Envoys and uprisings
+
+Envoys have a chance of success, shown before you send them. A refusal makes the next attempt 15 points likelier. Once you hold 8 worlds, one to three of them may break away in an uprising, about every 20 minutes on the balanced setting. Worlds with a strong ship stationed (defense 55 or more from ships) are never picked. Rivals have uprisings too.
+
+## Ships
+
+Lancer, Regent, Halberd (triple damage to Bastions and city guns), Sovereign and Meridian. The last three need discoveries.
