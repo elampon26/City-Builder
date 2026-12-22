@@ -13,7 +13,18 @@ export const EMPIRES=[
  {n:'The Lamplit Order',s:'Order',c:'#7aa2ff',cap:39,sec:2,cov:.46,vet:1.45,lead:'Prior Ansgar Wray',agg:.95,bias:'sci',hair:'#4a4038',hat:6,coat:'#34508c',deal:{sci:12,food:5},
   hi:'Every lamp you can see, somebody stays up to tend. We don’t ask for much. Just don’t stand in the light.'},
  {n:'The Crown Perpetual',s:'Crown',c:'#ff8cc3',cap:41,sec:3,cov:.55,vet:1.75,lead:'Ottoline the Ninth',agg:1.25,bias:'nav',hair:'#2c2230',hat:7,coat:'#93406c',deal:{food:25,sup:2},
-  hi:'There have been nine of me. Eight of them outlived an empire that wanted this sector. What did you say yours was called?'}
+  hi:'There have been nine of me. Eight of them outlived an empire that wanted this sector. What did you say yours was called?'},
+ /* the far regions: some hold a world or three, some hold many and have dug in. worlds: what they start with, capital first. str: [least, most, share of your supply]. fam: whose ship designs they fly */
+ {n:'The Kestrel Free Port',s:'Free Port',c:'#dfe7ee',cap:56,sec:4,cov:.5,vet:1.15,agg:.4,bias:'ind',worlds:[56],hold:1,str:[50,100,.10],fam:3,lead:'Harbormistress Tamsin Roke',hair:'#5a3a2a',hat:4,coat:'#5b6b78',deal:{sup:6,food:10},
+  hi:'Everything’s for sale except the port. Mind the edge when you dock. It’s a long way down, and nobody’s found the bottom.'},
+ {n:'The Sisters of Ambrel',s:'Sisters',c:'#ffc9a3',cap:60,sec:4,cov:.44,vet:1.35,agg:.6,bias:'gro',worlds:[60,63,55],hold:3,str:[90,200,.16],fam:2,lead:'Mother Ilsabet',hair:'#d8cfc4',hat:6,coat:'#a5673f',deal:{food:30},
+  hi:'There are three of us and three worlds, and we do not take turns. Sit down. You look as if nobody has fed you.'},
+ {n:'The Ninefold Wall',s:'the Wall',c:'#e8345a',cap:74,sec:5,cov:.5,vet:1.6,agg:.7,bias:'nav',worlds:[74,70,72,75,76],hold:6,fort:1,mer:1,str:[260,900,.22],fam:7,lead:'Castellan Brannic Holt',hair:'#3b3330',hat:3,coat:'#7a1f34',deal:{sup:5},
+  hi:'Nobody has ever set foot on Rampart that we didn’t allow. You may stand where you are.'},
+ {n:'The Long Regency',s:'Regency',c:'#8fe4ff',cap:85,sec:6,cov:.6,vet:1.9,agg:1.15,bias:'sci',worlds:[85,83,87,89,90],hold:7,fort:1,mer:2,str:[340,1300,.24],fam:8,lead:'Lord Regent Caius Amory',hair:'#cfd6da',hat:5,coat:'#2f6a80',deal:{sci:20,sup:3},
+  hi:'The throne has been empty for four hundred years. We keep it warm. I’m told you use the same title. How interesting.'},
+ {n:'The Hermitage',s:'Hermitage',c:'#d0d27a',cap:82,sec:6,cov:.3,vet:2.2,agg:.3,bias:'sci',worlds:[82],hold:1,str:[90,170,.08],fam:5,lead:'Keeper Wystan',hair:'#b9b1a2',hat:3,coat:'#6d6f35',deal:{sci:15},
+  hi:'Oh! Visitors. I’m so sorry about the guns. They’re older than I am and they don’t like surprises.'}
 ];
 export const DEAL={food:10,sup:2};
 export const TYPES={
@@ -40,13 +51,34 @@ export const WORLDS=[
  ['Juniper','jungle',48,64,1.05,-2,.26,'gran',['bast']],['Marrable','barren',70,62,.8,-2,.22,'dock'],['Vesperin','temperate',86,54,1.1,-2,.28,'arts',['bast']],['Hollin','jungle',34,62,.95,-1,0],['Cinderby','lava',60,76,1,-1,0],['Ambrose','gas',82,74,1.6,-1,0],
  // The Quiet Crown
  ['Regalia','temperate',-50,40,1.15,-2,.32,'arts',['bast','bast']],['Thistledown','jungle',-34,44,1,-2,.28,'gran'],['Argentry','ice',-20,50,.9,-2,.26,'acad',['bast']],['Coronel','desert',-64,50,.95,-2,.28,'mil',['bast']],['Sabline','ocean',-46,58,1.05,-2,.28,'gran',['bast']],
- ['Opaline','ice',-28,62,.85,-2,.24,'acad'],['Merrowin','ocean',-12,66,1,-2,.28,'arts',['bast']],['Gildersome','temperate',-76,64,1.1,-2,.3,'dock',['bast','bast']],['Fennimore','jungle',-60,70,1.05,-2,.28,'gran',['bast']],['Nocturne','barren',-40,76,.85,-1,0],['Pumice','lava',-20,82,.95,-2,.26,'dock',['bast']]
+ ['Opaline','ice',-28,62,.85,-2,.24,'acad'],['Merrowin','ocean',-12,66,1,-2,.28,'arts',['bast']],['Gildersome','temperate',-76,64,1.1,-2,.3,'dock',['bast','bast']],['Fennimore','jungle',-60,70,1.05,-2,.28,'gran',['bast']],['Nocturne','barren',-40,76,.85,-1,0],['Pumice','lava',-20,82,.95,-2,.26,'dock',['bast']],
+ // The Amber Drift. Gas giants, and cities that float in them
+ ['Waystone','barren',110,-3,.8,-1,0],['Honeymere','gas',119,-25,1.5,-2,.34,'gran'],['Quince','desert',130,6,.9,-2,.26,'mil',['bast']],['Linden','temperate',128,-46,.95,-2,.3,'arts'],['Kestrel','gas',135,-14,1.6,-2,.4,'dock'],
+ ['Marigold','temperate',154,20,1,-2,.3,'arts',['bast']],['Bellwether','gas',154,-28,1.45,-2,.36,'dock',['bast']],['Larkspur','jungle',157,-2,1,-2,.28,'gran'],['Ambrel','ocean',157,-53,1.1,-2,.34,'gran'],['Pennant','gas',173,-19,1.65,-2,.44,'acad',['bast','bast']],
+ ['Drover','barren',182,10,.8,-2,.24,'dock'],['Sorrel','jungle',177,-50,1,-2,.28,'gran'],['Saltire','ice',193,-7,.85,-2,.24,'acad',['bast']],
+ // The Broken Stair
+ ['Landing','temperate',-110,-14,.9,-1,0],['Lowlight','ocean',-109,-39,1,-2,.28,'arts'],['Ninepins','desert',-130,-1,.85,-2,.26,'mil',['bast']],['Foxglove','jungle',-131,-28,1.05,-2,.3,'gran'],['Thrale','ice',-123,-54,.95,-2,.36,'acad',['bast','bast']],
+ ['Postern','desert',-151,-16,.95,-2,.3,'mil',['bast']],['Greywater','ocean',-156,4,1,-2,.28,'gran',['bast']],['Merlon','ice',-151,-42,.9,-2,.28,'acad',['bast']],['Obelin','barren',-142,-66,1.1,-2,.42,'dock',['bast','bast']],['Rampart','lava',-171,-30,1.2,-2,.4,'dock',['bast','bast']],
+ ['Bulwark','barren',-176,1,.95,-2,.3,'dock',['bast']],['Keepfast','temperate',-172,-56,1,-2,.3,'arts',['bast']],['Fallowmere','jungle',-192,-13,1.05,-2,.28,'gran'],
+ // The Far Shore
+ ['Threshold','barren',-7,-145,.85,-1,0],['Seaglass','ocean',28,-146,1,-2,.3,'gran'],['Wintergreen','jungle',-30,-158,1,-2,.3,'gran',['bast']],['Farrow','desert',11,-166,.9,-2,.28,'mil',['bast']],['Solitaire','ice',39,-164,.8,-2,.3,'acad'],
+ ['Cantle','jungle',-10,-179,1.05,-2,.3,'gran',['bast']],['Evenmere','ocean',-41,-179,1.15,-2,.46,'arts',['bast','bast']],['Sovrane','temperate',13,-189,1.25,-2,.5,'arts',['bast','bast']],['Lastlight','gas',47,-186,1.5,-2,.34,'acad',['bast']],['Ottery','ocean',-33,-200,1,-2,.3,'gran',['bast']],
+ ['Hindmost','barren',38,-204,.85,-2,.26,'dock',['bast']],['Diapason','gas',-14,-209,1.55,-2,.36,'dock',['bast']],['Tremolo','ice',13,-210,.9,-2,.28,'acad',['bast']]
 ];
+/* what each kind of world can hold in orbit. A capital can hold anything. Gate sites can also hold a Jump gate */
+export const HOSTS={temperate:['yard','exch','bast'],ocean:['yard','exch','obs'],jungle:['exch','bast'],desert:['yard','exch','bast'],ice:['obs','bast'],barren:['yard','bast'],lava:['yard','bast'],gas:['yard','exch','obs']};
+export const GATES=[20,27,32,38,42,50,52,59,65,68,78,81];
+/* proud worlds: envoys almost never work until they get what they want */
+export const PROUD={37:'sci',44:'mer',48:'war',61:'gate',69:'trty',73:'halo',84:'sci2'};
+export const WANTS={sci:'They respect learning. Make 8 discoveries.',sci2:'They respect learning. Make 14 discoveries.',mer:'They respect strength. Own a Meridian.',war:'They won’t join an empire at war. Be at peace with everyone.',gate:'They’re tired of being remote. Hold a Jump gate in their region.',trty:'They judge you by your friends. Hold three trade treaties.',halo:'They want proof you build to last. Raise the Halo.'};
 /* sectors open one after another. end: how many worlds are on the map once it opens; need: worlds you must hold */
 export const SECTORS=[{n:'The Gilded Reach',end:19},
  {n:'The Verdigris Shoals',end:30,need:5,x:9,z:-59,t:['There’s a way through the dust to the north. Eleven more worlds, and eight of them have been running themselves for centuries without asking anybody.','Somebody else is up there, too. I’ve seen green running lights, and they weren’t surprised to see me. The powers we already know are stretched thin. This will slow them down.']},
  {n:'The Lantern Deeps',end:41,need:11,x:61,z:54,t:['South and east, past Dray. You can see it from here now: a whole field of lamps. Eleven worlds, eight of them free.','Lamps don’t light themselves. There’s an order of some kind that tends them, and they have warships. The old rivals are spread thinner still.']},
- {n:'The Quiet Crown',end:52,need:18,x:-41,z:62,t:['The oldest cities in the dark, and not one of them ever lost a war. Nine are free worlds. One of them isn’t, and it’s the biggest thing out here.','She calls herself the Ninth. I’d have her as a friend if we can. The other powers can barely keep up now.']}];
+ {n:'The Quiet Crown',end:52,need:18,x:-41,z:62,t:['The oldest cities in the dark, and not one of them ever lost a war. Nine are free worlds. One of them isn’t, and it’s the biggest thing out here.','She calls herself the Ninth. I’d have her as a friend if we can. The other powers can barely keep up now.']},
+ {n:'The Amber Drift',end:65,need:25,x:152,z:-16,d:112,t:['East, a long way past Vantry. Gas giants, big ones, with cities hanging in the clouds. You’ll want to see it for yourself. Settle Waystone first and put a gate over it, or you’ll spend your life traveling.','Two small powers live out there. A port that trades with anyone, and three sisters who share three worlds. Neither can hurt us much. Both would be good to know.']},
+ {n:'The Broken Stair',end:78,need:33,x:-150,z:-28,d:112,t:['West. Five of those worlds belong to one power, and they’ve spent a very long time putting guns on them. Bring Halberds, or don’t bring anything.','They call it the Ninefold Wall. They haven’t attacked anyone in living memory. I’d like to keep it that way.']},
+ {n:'The Far Shore',end:91,need:42,x:4,z:-178,d:112,t:['That’s the last of it. North of here the stars just stop.','There’s a regency holding a throne for somebody who died four hundred years ago. Five worlds, all fortified. And one old man on a ball of ice with more guns than sense.']}];
 /* what a free world brings with it for as long as you hold it */
 export const TRADES={dock:{n:'Shipwrights',d:'2.5 supply a minute',sup:2.5},gran:{n:'Granaries',d:'20 food',food:20},acad:{n:'Academy',d:'10 science',sci:10},arts:{n:'Artisans',d:'1.5 supply a minute and 10 food',sup:1.5,food:10},mil:{n:'Militia',d:'three Lancers when it joins you',lan:3}};
 /* five grades of ground. The top is worth many times the bottom, so where you farm and where you mine matters */
@@ -66,12 +98,13 @@ export const STATIONS={
  exch:{n:'Exchange',cost:3,d:'Trade wheel. 12 food, happier people, and envoys to independent worlds nearby.'},
  bast:{n:'Bastion',cost:6,d:'Armed fortress. Fights anything that attacks this world.'},
  obs:{n:'Observatory',cost:3,d:'More science, and a view of every world nearby.'},
+ jump:{n:'Jump gate',cost:10,d:'Fleets pass between any two of your gates in 3 seconds. Envoys can use them too.'},
  halo:{n:'The Halo',cost:25,cap:1,d:'A city in a ring around the capital. 6 supply a minute, 60 food.'}
 };
 export const POLICY={
- focus:{n:'Purpose',o:{gro:['Growth','Cities spread twice as fast'],ind:['Industry','Twice the supply, best on rich ore'],sci:['Science','Four times the science'],nav:['Navy','Strong garrison, cheaper ships']}},
- land:{n:'Land',o:{gar:['Farmland','Most food, best on rich soil. Stops at 30% built'],cit:['Cities','Balanced. Stops at 60% built'],all:['World city','No limit, very hungry. Capital only']}},
- rule:{n:'Rule',o:{open:['Open','Happier people'],tax:['Levies','A quarter more supply, less loyalty'],mar:['Martial','Order kept by force. Hard to invade']}}
+ focus:{n:'Purpose',o:{gro:['City','Spreads three times as fast. Your worlds nearby make 10% more of everything, up to 30%'],ind:['Industry','About three times the supply. Best on rich ore'],sci:['Science','Seven times the science. Best on ice'],nav:['Navy','Ships built here cost a third less. Twice the guns. Ships stationed here fight 50% harder']}},
+ land:{n:'Land',o:{gar:['Farmland','Four times the food of Cities. Stops at 30% built'],cit:['Cities','A quarter more supply and science. Stops at 60% built'],all:['World city','40% more supply and science. No limit, very hungry. Capital only']}},
+ rule:{n:'Rule',o:{open:['Open','Happier people'],tax:['Levies','40% more supply, less loyalty'],mar:['Martial','Order kept by force. Hard to invade']}}
 };
 export const TECH={
  regent:['Regent hulls','Unlocks the Regent cruiser'],arc:['Arc lances','Ships hit 25% harder'],facet:['Faceted shields','Ships take 25% more punishment'],slip:['Slipstream','Fleets travel 40% faster'],
@@ -109,7 +142,10 @@ export const ACTS=[
   goals:[{x:'Hold 12 worlds',f:s=>[s.worlds,12],act:'war'},{x:'Every rival a friend, or gone',f:s=>[s.settled,s.foes],act:'talk'}]},
  {t:'Past the edge',open:[T('sabine','The map we started with is full. The one we’ve got now isn’t.'),
    T('oriane','Most of those worlds have never answered to anyone. If they come in, I’d like it to be because they wanted to.')],
-  goals:[{x:'Open all three outer sectors',f:s=>[s.sec,3],act:'sector'},{x:'Bring in 8 independent worlds',f:s=>[s.f.indep||0,8],act:'indep'},{x:'Hold 24 worlds',f:s=>[s.worlds,24],act:'settle'},{x:'Launch a Meridian',f:s=>[s.ships.mer||0,1],act:'mer'}]},
+  goals:[{x:'Open three outer regions',f:s=>[s.sec,3],act:'sector'},{x:'Bring in 8 independent worlds',f:s=>[s.f.indep||0,8],act:'indep'},{x:'Hold 24 worlds',f:s=>[s.worlds,24],act:'settle'},{x:'Launch a Meridian',f:s=>[s.ships.mer||0,1],act:'mer'}]},
+ {t:'The long dark',open:[T('sabine','Past here the charts are mostly guesses. It’s a long haul between lights, so we’ll need gates.'),
+   T('ilario','Cities in the clouds, they tell me. No ground at all. I’ve been building downward my whole life, and somebody went and did it the other way.')],
+  goals:[{x:'Link two worlds by Jump gate',f:s=>[s.st.jump||0,2],act:'gate'},{x:'Win over a proud world',f:s=>[s.f.proud||0,1],act:'proud'},{x:'Open the last region',f:s=>[s.sec,6],act:'sector'},{x:'Hold 45 worlds',f:s=>[s.worlds,45],act:'settle'}]},
  {t:'An empire at rest',open:[T('oriane','There’s nobody left to argue with, Regent. I’m not sure what to do with my afternoons.'),T('ilario','I am. There’s always another floor.')],goals:[]}
 ];
 // what a Pathfinder may find: text, then two choices with an effect name
