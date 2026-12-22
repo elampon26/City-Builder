@@ -13,32 +13,39 @@ export const mine=(o=0)=>S.w.filter(w=>w.owner===o);
 export const has=(o,t)=>S.tech[o].includes(t);
 export const slots=w=>(isCap(w)?4:2)+(has(w.owner,'dock')?1:0);
 
+export const DIFF=[{n:'Calm',muster:75,rest:300,sup:1,odds:1.6},{n:'Balanced',muster:50,rest:170,sup:1.4,odds:1.35},{n:'Fierce',muster:30,rest:90,sup:2,odds:1.15}];
+export const diff=()=>DIFF[S.diff??1];
 export function newGame(){
-  S={v:1,t:0,speed:1,w:WORLDS.map(([n,type,x,z,size,owner,c],id)=>({id,n,type,x,z,size,owner,c,loy:owner===-2?80:75,sc:0,inv:0,st:[],seen:owner===0?1:0,env:0,pol:{focus:'gro',land:id===0?'cit':'gar',rule:'open'}})),
+  S={v:1,rule:2,diff:S?.diff??1,t:0,off:0,cool:[0,0,0,0],plan:null,speed:1,w:WORLDS.map(([n,type,x,z,size,owner,c],id)=>({id,n,type,x,z,size,owner,c,loy:owner===-2?80:75,sc:0,inv:0,st:[],seen:owner===0?1:0,env:0,pol:{focus:'gro',land:id===0?'cit':'gar',rule:'open'}})),
     fl:[],nf:1,ba:[],rel:EMPIRES.map((_,i)=>EMPIRES.map((_,j)=>i===j?100:i&&j?-5:0)),war:[],tr:[],pact:[],met:[1,0,0,0],dead:[],tech:EMPIRES.map(()=>[]),prog:[0,0,0,0],offer:null,
     act:0,stage:'intro',done:[],f:{wins:0},ask:null,ai:0,bonus:{},snd:0,gfx:0};
   W(0).st=['yard'];
   for(const[o,c]of[[1,10],[2,13],[3,15]]){W(c).st=['yard','bast','bast'];W(c).pol={focus:E(o).bias,land:'cit',rule:'open'};S.fl.push(fleet(o,c,{lan:3}))}
   S.fl.push(fleet(0,0,{path:1,ark:1,lan:2}));tally();return S}
-export const load=j=>{const d=typeof j==='string'?JSON.parse(j):j;if(d.v!==1||d.w.length!==WORLDS.length)throw 0;S=d;S.ba=[];tally();return S};
+export const load=j=>{const d=typeof j==='string'?JSON.parse(j):j;if(d.v!==1||d.w.length!==WORLDS.length)throw 0;S=d;S.ba=S.ba||[];S.cool=S.cool||[0,0,0,0];S.off=Math.max(S.off||0,S.t+75);
+  if(S.rule!==2){S.rule=2;S.diff=1;S.plan=null;S.off=S.t+300;S.cool=S.cool.map(()=>S.t+300);S.calm={};for(const a of[1,2,3]){if(atWar(0,a))drop(S.war,0,a);S.calm[a+'-0']=S.calm['0-'+a]=S.t+300}for(const f of[...S.fl])if(f.o&&(f.to>=0&&W(f.to).owner===0||f.to<0&&W(f.at).owner===0)){f.to=-1;f.at=(mine(f.o)[0]||W(f.at)).id}
+    for(const w of mine()){w.inv=0;w.loy=Math.max(w.loy,70);w.unrest=0}const h=mine()[0];if(h){const g=at(h,0)[0]||(S.fl.push(fleet(0,h.id,{})),S.fl.at(-1));g.ships.lan=(g.ships.lan||0)+5;if(has(0,'regent'))g.ships.reg=(g.ships.reg||0)+1}S.relief=1}
+  tally();return S};
 const fleet=(o,at,ships)=>({id:S.nf++,o,at,ships:{...ships},to:-1,k:0});
 export const count=f=>Object.values(f.ships).reduce((a,b)=>a+b,0);
 export const power=(s,o)=>Object.entries(s).reduce((a,[k,n])=>a+n*Math.sqrt(SHIPS[k].atk*SHIPS[k].hp),0)*(o===undefined?1:(has(o,'arc')?1.12:1)*(has(o,'facet')?1.12:1));
 export const bastPow=w=>w.st.filter(s=>s==='bast').length*42*(has(Math.max(0,w.owner),'aegis')&&w.owner>=0?1.5:1);
-export const guard=w=>S.fl.filter(f=>f.at===w.id&&f.to<0&&f.o===w.owner).reduce((a,f)=>a+power(f.ships,f.o),0)+bastPow(w)+(w.owner===-2?26:0);
+export const guns=w=>w.owner===-1?0:Math.min(6,1+Math.floor(w.c*w.size*5)+(isCap(w)?1:0)+(w.pol.focus==='nav'?2:0));
+export const GUN={atk:3,hp:40},gunPow=w=>guns(w)*Math.sqrt(GUN.atk*GUN.hp);
+export const guard=w=>S.fl.filter(f=>f.at===w.id&&f.to<0&&f.o===w.owner).reduce((a,f)=>a+power(f.ships,f.o),0)+bastPow(w)+gunPow(w);
 export const at=(w,o)=>S.fl.filter(f=>f.at===w.id&&f.to<0&&(o===undefined||f.o===o));
 
 /* ── economy: capacities, never a pile of coins to wait for ── */
 export let econ=[];
-export function yields(w,p=w.pol){const t=ty(w),a=w.c*w.size*100,o=w.owner,lo=.5+w.loy/200,B=o===0?S.bonus:{};
+export function yields(w,p=w.pol){const t=ty(w),a=w.c*w.size*100,a2=Math.pow(w.c,.62)*w.size*100,o=w.owner,lo=.5+w.loy/200,B=o===0?S.bonus:{};
   return{
     food:a*SOIL[soil(w)]*({gar:1.75,cit:.62,all:.06}[p.land])*(has(o,'farm')?1.25:1)*lo-a*({gar:.3,cit:.75,all:1.8}[p.land])+(w.st.includes('exch')?12:0)+(w.st.includes('halo')?60:0)+(isCap(w)?22:2),
-    sup:(a*ORE[ore(w)]*(p.focus==='ind'?.62:.3)*(p.rule==='tax'?1.25:1)*(B.barren&&w.type==='barren'?1.33:1)*(has(o,'forge')?1.25:1)*lo)+(isCap(w)?17:2)+(w.st.includes('halo')?60:0),
+    sup:(a2*ORE[ore(w)]*(p.focus==='ind'?.62:.3)*(p.rule==='tax'?1.25:1)*(B.barren&&w.type==='barren'?1.33:1)*(has(o,'forge')?1.25:1)*lo)+(isCap(w)?17:3)+(w.st.includes('halo')?60:0),
     sci:a*(t.sci||1)*(p.focus==='sci'?1:.22)*(has(o,'ears')?1.4:1)*(B.lume?1.2:1)*lo+(w.st.includes('obs')?9:0)}}
 export function tally(){
   econ=EMPIRES.map((e,o)=>{const q={food:0,sup:0,sci:0,used:0,worlds:0,cov:0,pow:0,ships:{},st:{}};for(const w of mine(o)){const y=yields(w);q.food+=y.food;q.sup+=y.sup;q.sci+=y.sci;q.worlds++;for(const s of w.st){q.used+=STATIONS[s].cost;q.st[s]=(q.st[s]||0)+1}}
     for(const f of S.fl)if(f.o===o)for(const k in f.ships){const n=f.ships[k];q.ships[k]=(q.ships[k]||0)+n;q.used+=n*SHIPS[k].cost}q.pow=power(q.ships,o);
-    const t=S.tr.filter(p=>p.includes(o)).length;q.food+=t*10;q.sup+=t*10;if(o===0&&S.bonus.sup)q.sup+=S.bonus.sup;if(o)q.sup=q.sup*(1.1+Math.min(.9,S.t/2600))+4+S.t/110;q.free=Math.floor(q.sup-q.used);return q});
+    const t=S.tr.filter(p=>p.includes(o)).length;q.food+=t*10;q.sup+=t*10;if(o===0&&S.bonus.sup)q.sup+=S.bonus.sup;if(o)q.sup=(q.sup*(1+Math.min(.5,S.t/4500))+4+S.t/160)*diff().sup;q.levy=!o&&S.levy>S.t?Math.round(12+q.sup*.3):0;q.sup+=q.levy;q.free=Math.floor(q.sup-q.used);return q});
   const e=econ[0];S.stats={...e,seen:S.w.filter(w=>w.seen).length,met:S.met.filter((m,i)=>i&&m).length,capPct:W(0).owner===0?Math.floor(W(0).c*100+.01):0,treaties:S.tr.filter(p=>p.includes(0)).length+S.pact.filter(p=>p.includes(0)).length,f:S.f,tech:S.tech[0].length,
     settled:[1,2,3].filter(o=>S.dead[o]||treaty(S.tr,0,o)).length}}
 const treaty=(L,a,b)=>L.some(p=>p.includes(a)&&p.includes(b));
@@ -88,25 +95,25 @@ export const retreat=b=>{for(const u of b.u)if(u.s===0)u.flee=1;finishBattle(b,1
 /* ── battles ── */
 const hostile=(o,w)=>w.owner===-2?false:w.owner>=0&&w.owner!==o&&atWar(o,w.owner);
 function startBattle(w,att){
-  let b=S.ba.find(b=>b.w===w.id);if(!b){b={w:w.id,u:[],t:0,o:[att.o,w.owner],boost:[0,0],guard:[0,0],n:0,job:att.job};S.ba.push(b);for(const f of at(w,w.owner))enlist(b,f,1);w.st.filter(s=>s==='bast').forEach((_,i)=>unit(b,1,'bast',w.owner,i));if(w.owner===-2)for(let i=0;i<4;i++)unit(b,1,'lan',-2,i)}
+  let b=S.ba.find(b=>b.w===w.id);if(!b){b={w:w.id,u:[],t:0,o:[att.o,w.owner],boost:[0,0],guard:[0,0],n:0,job:att.job};S.ba.push(b);for(const f of at(w,w.owner))enlist(b,f,1);w.st.filter(s=>s==='bast').forEach((_,i)=>unit(b,1,'bast',w.owner,i));for(let i=0;i<guns(w);i++)unit(b,1,'gun',w.owner,i)}
   enlist(b,att,b.o[0]===att.o?0:1);if(!att.o||!w.owner)say(att.o?`${w.n} is under attack.`:`Battle over ${w.n}.`,w.id,'battle');return b}
 function enlist(b,f,s){for(const k in f.ships)for(let i=0;i<f.ships[k];i++)unit(b,s,k,f.o,i);S.fl.splice(S.fl.indexOf(f),1)}
-function unit(b,s,k,o,i){const q=k==='bast'?{atk:11,hp:190*(o>=0&&has(o,'aegis')?2:1)}:SHIPS[k],d=s?1:-1;b.u.push({i:b.n++,s,k,o,hp:q.hp*(o>=0&&has(o,'facet')?1.25:1),mx:q.hp*(o>=0&&has(o,'facet')?1.25:1),atk:q.atk*(o>=0&&has(o,'arc')?1.25:1),x:d*(k==='bast'?6.5:13+R()*4),y:(R()-.5)*5,z:(R()-.5)*(k==='bast'?6:12),vx:0,vy:0,vz:0,cd:R()*1.4,ph:R()*6.3})}
+function unit(b,s,k,o,i){const q=k==='bast'?{atk:11,hp:190*(o>=0&&has(o,'aegis')?2:1)}:k==='gun'?GUN:SHIPS[k],d=s?1:-1,fix=k==='bast'||k==='gun';b.u.push({i:b.n++,s,k,o,hp:q.hp*(o>=0&&has(o,'facet')?1.25:1),mx:q.hp*(o>=0&&has(o,'facet')?1.25:1),atk:q.atk*(o>=0&&has(o,'arc')?1.25:1),x:d*(k==='bast'?6.5:k==='gun'?8.5+(i%2)*2:13+R()*4),y:k==='gun'?-1.5+(i%3)*1.4:(R()-.5)*5,z:k==='gun'?(i-2.5)*3.2:(R()-.5)*(fix?6:12),vx:0,vy:0,vz:0,cd:R()*1.4,ph:R()*6.3})}
 function fight(b,dt){b.t+=dt;const live=[b.u.filter(u=>!u.s),b.u.filter(u=>u.s)],arm=live.map(L=>L.filter(u=>u.atk));
   for(let s=0;s<2;s++){b.boost[s]=Math.max(0,b.boost[s]-dt);b.guard[s]=Math.max(0,b.guard[s]-dt)}
   for(const u of b.u){const foe=arm[1-u.s].length?arm[1-u.s]:live[1-u.s];if(!foe.length)continue;let g=foe.find(q=>q.i===u.tg);if(!g){g=pick(foe);u.tg=g.i}
-    if(u.k!=='bast'){const big=u.k==='sov'?6.5:u.k==='reg'?4.6:2.8,a=b.t*(u.k==='lan'?.9:.35)*(u.i%2?1:-1)+u.ph,sf=u.atk?0:u.s?9:-9,tx=u.atk?g.x+Math.cos(a)*big-(u.s?-1:1)*big*.6:sf*1.7,ty=u.atk?g.y+Math.sin(a*1.3)*big*.35:0,tz=u.atk?g.z+Math.sin(a)*big:u.z,m=u.k==='lan'?2.4:u.k==='reg'?1.1:.6;
+    if(u.k!=='bast'&&u.k!=='gun'){const big=u.k==='sov'?6.5:u.k==='reg'?4.6:2.8,a=b.t*(u.k==='lan'?.9:.35)*(u.i%2?1:-1)+u.ph,sf=u.atk?0:u.s?9:-9,tx=u.atk?g.x+Math.cos(a)*big-(u.s?-1:1)*big*.6:sf*1.7,ty=u.atk?g.y+Math.sin(a*1.3)*big*.35:0,tz=u.atk?g.z+Math.sin(a)*big:u.z,m=u.k==='lan'?2.4:u.k==='reg'?1.1:.6;
       u.vx+=((tx-u.x)*m-u.vx*1.5)*dt;u.vy+=((ty-u.y)*m-u.vy*1.5)*dt;u.vz+=((tz-u.z)*m-u.vz*1.5)*dt;const v=Math.hypot(u.vx,u.vy,u.vz),mv=u.k==='lan'?6:u.k==='reg'?3:1.7;if(v>mv){u.vx*=mv/v;u.vy*=mv/v;u.vz*=mv/v}u.x+=u.vx*dt;u.y+=u.vy*dt;u.z+=u.vz*dt}
     u.cd-=dt;if(u.atk&&u.cd<=0&&b.t>1.6&&Math.hypot(g.x-u.x,g.z-u.z)<13){u.cd=(u.k==='sov'?.55:u.k==='bast'?.9:1.1)*(.8+R()*.4);const n=u.atk*(.75+R()*.5)*(b.boost[u.s]?2:1)*(b.guard[g.s]?.4:1)*(u.k==='sov'?.6:1)*.8;g.hp-=n;fx.push({w:b.w,k:'shot',a:u.i,b:g.i,s:u.s,o:u.o,big:u.k!=='lan'});if(g.hp<=0){fx.push({w:b.w,k:'boom',x:g.x,y:g.y,z:g.z,r:g.k==='sov'?4:g.k==='reg'||g.k==='bast'?2.4:1.2})}}}
   b.u=b.u.filter(u=>u.hp>0);const A=b.u.filter(u=>!u.s),D=b.u.filter(u=>u.s);
   if(!D.some(u=>u.atk))finishBattle(b,0);else if(!A.some(u=>u.atk))finishBattle(b,1)}
 function finishBattle(b,win){const w=W(b.w);S.ba.splice(S.ba.indexOf(b),1);
-  const back=(s,keep)=>{const by={};for(const u of b.u)if(u.s===s&&u.k!=='bast'&&u.o>=0)(by[u.o]??={})[u.k]=(by[u.o][u.k]||0)+1;for(const o in by){const f=fleet(+o,b.w,by[o]);f.job=b.job;S.fl.push(f);if(!keep)home(f)}};
+  const back=(s,keep)=>{const by={};for(const u of b.u)if(u.s===s&&u.k!=='bast'&&u.k!=='gun'&&u.o>=0)(by[u.o]??={})[u.k]=(by[u.o][u.k]||0)+1;for(const o in by){const f=fleet(+o,b.w,by[o]);f.job=b.job;S.fl.push(f);if(!keep)home(f)}};
   back(0,win===0);back(1,win===1);const bl=b.u.filter(u=>u.k==='bast').length;w.st=w.st.filter(s=>s!=='bast').concat(Array(bl).fill('bast'));
   const me=b.o.indexOf(0);if(me>=0){const won=me===win;if(won)S.f.wins++;if(won&&b.o[1-me]>0)S.f['hit'+b.o[1-me]]=1;say(won?`Victory over ${w.n}.`:`Defeat over ${w.n}.`,b.w,won?'good':'bad')}
   if(win===0&&w.owner===-2)w.siege=b.o[0];for(const q of S.w)if(q.owner>=0)q.sc=0;tally()}
-function conquer(w,o){const old=w.owner;own(w,o,.02,o&&w.id!==E(o).cap?45:30);w.c*=.92;w.loy=has(o,'hearth')?55:34;w.fresh=1;if(w.id===EMPIRES[o].cap)w.loy=80;delete w.siege;
-  if(!o){S.f.taken=(S.f.taken||0)+(old>0?1:0);if(old===-2)S.f.indep=(S.f.indep||0)+1;say(`${w.n} is yours.`,w.id,'good');for(const e of[1,2,3])if(e!==old)S.rel[0][e]=S.rel[e][0]=cl(S.rel[0][e]-(old===-2?10:5),-100,100)}else if(!old)say(`${w.n} has fallen to ${E(o).n}.`,w.id,'bad');else if(w.seen)say(`${E(o).n} has taken ${w.n}.`,w.id);
+function conquer(w,o){const old=w.owner;own(w,o,.02,o&&w.id!==E(o).cap?45:30);w.c*=.92;w.loy=has(o,'hearth')?68:52;w.fresh=1;w.unrest=0;w.safe=S.t+180;w.join=0;S.cool[o]=S.t+diff().rest;if(old>=0)S.cool[old]=Math.max(S.cool[old],S.t+90);if(!old){S.off=S.t+diff().rest*1.5;S.levy=S.t+240;S.plan=null;S.sue={o,t:S.t+25}}if(w.id===EMPIRES[o].cap)w.loy=80;delete w.siege;
+  if(!o){S.f.taken=(S.f.taken||0)+(old>0?1:0);if(old===-2)S.f.indep=(S.f.indep||0)+1;say(`${w.n} is yours. Your fleet is stationed there. Rivals will not contest it for 3 minutes.`,w.id,'good');for(const e of[1,2,3])if(e!==old)S.rel[0][e]=S.rel[e][0]=cl(S.rel[0][e]-(old===-2?10:5),-100,100)}else if(!old)say(`${w.n} has fallen to ${E(o).n}. The empire rallies: ${Math.round(12+econ[0].sup*.3)} extra supply for 4 minutes.`,w.id,'bad');else if(w.seen)say(`${E(o).n} has taken ${w.n}.`,w.id);
   if(old>0&&!mine(old).length){S.dead[old]=1;S.fl=S.fl.filter(f=>f.o!==old);for(const L of[S.war,S.tr,S.pact])for(let i=L.length;i--;)if(L[i].includes(old))L.splice(i,1);say(`${E(old).n} is no more.`,w.id,'good')}tally()}
 
 /* ── discoveries ── */
@@ -127,18 +134,24 @@ function think(o){
   for(const f of arks)if(f.to<0){if(W(f.at).owner===-1)settle(W(f.at),o);else if(grab)send(f,grab[0].id,{ark:1},'settle')}
   if(y&&e.free>=6){if(has(o,'regent')&&e.free>=8&&R()<.6)build(y,'reg');else if(has(o,'sovereign')&&e.free>=20)build(y,'sov');else build(y,'lan')}
   if(e.free>14&&R()<.3){const w=pick(ws);if(w.st.length<slots(w))station(w,w.st.filter(s=>s==='bast').length<(isCap(w)?3:1)?'bast':'exch')}
-  // gather, then strike the weakest neighbor
   const idle=S.fl.filter(f=>f.o===o&&f.to<0&&power(f.ships)&&!S.ba.some(b=>b.w===f.at)&&W(f.at).owner===o),main=idle.sort((a,b)=>power(b.ships)-power(a.ships))[0];
   for(const f of idle)if(f!==main&&f.at!==main.at&&R()<.4)send(f,main.at);
   const threat=ws.find(w=>S.ba.some(b=>b.w===w.id)||S.fl.some(f=>f.to===w.id&&atWar(f.o,o)&&power(f.ships)));
-  if(threat&&main&&main.at!==threat.id){send(main,threat.id);return}
-  if(!main||busy.some(f=>power(f.ships))||R()>.3*P.agg)return;const mp=power(main.ships,o);
+  if(threat&&main&&main.at!==threat.id&&dist(W(main.at),threat)<26){send(main,threat.id);return}
+  if(!main||busy.some(f=>power(f.ships))||S.plan?.o===o||S.cool[o]>S.t||R()>.3*P.agg)return;const mp=power(main.ships,o),need=diff().odds/Math.sqrt(P.agg);
   const calm=q=>((S.calm||{})[o+'-'+q]||0)>S.t;let best=null,bs=0;
-  for(const w of S.w){const q=w.owner;if(q===o||q===-1)continue;const d=Math.min(...ws.map(a=>dist(a,w)));if(d>27)continue;if(q>=0&&(pacted(o,q)||trades(o,q)||calm(q)))continue;
-    if(q===0&&(S.t<720||(!atWar(o,0)&&(S.rel[o][0]>5||S.act<2))))continue;if(q>0&&!atWar(o,q)&&(S.rel[o][q]>-3||!big))continue;if(q===-2&&S.t<900)continue;
-    const g=guard(w),ratio=mp/(g+6);if(ratio<1.55/Math.sqrt(P.agg))continue;const s=ratio*(1+w.c*w.size)/(d+8)*(atWar(o,Math.max(0,q))?1.6:1)*(isCap(w)&&S.t<1500?.15:1);if(s>bs){bs=s;best=w}}
-  if(best){if(best.owner>=0&&!atWar(o,best.owner)){war(o,best.owner);return}send(main,best.id,null,'take')}
+  for(const w of S.w){const q=w.owner;if(q===o||q===-1||(w.safe||0)>S.t)continue;const d=Math.min(...ws.map(a=>dist(a,w)));if(d>27)continue;if(q>=0&&(pacted(o,q)||trades(o,q)||calm(q)))continue;
+    if(q===0){if(isCap(w)||S.t<720||S.act<2||S.off>S.t||S.plan||under())continue;if(!atWar(o,0)&&(S.rel[o][0]>6||S.war.some(p=>p.includes(0))))continue}
+    if(q>0&&(isCap(w)&&S.t<1500||!atWar(o,q)&&(S.rel[o][q]>-3||!big)))continue;if(q===-2&&S.t<900)continue;
+    const ratio=mp/(guard(w)+6);if(ratio<need)continue;const s=ratio*(1+w.c*w.size)/(d+8)*(atWar(o,Math.max(0,q))?1.6:1);if(s>bs){bs=s;best=w}}
+  if(!best)return;if(best.owner===0){const fresh=!atWar(o,0);if(fresh)war(o,0);S.plan={o,w:best.id,at:S.t+diff().muster+(fresh?30:0),from:main.at};say(`${P.n} is gathering a fleet to attack ${best.n}. You have ${Math.round(S.plan.at-S.t)} seconds before it leaves.`,best.id,'bad');return}
+  if(best.owner>=0&&!atWar(o,best.owner)){war(o,best.owner);return}S.cool[o]=S.t+110;send(main,best.id,null,'take')
 }
+/* is any hostile fleet already on its way to you, fighting you or landing on you? */
+export const under=()=>S.fl.some(f=>f.o&&f.to>=0&&W(f.to).owner===0&&atWar(f.o,0)&&power(f.ships))||S.ba.some(b=>b.o[1]===0)||mine().some(w=>w.inv>0);
+function muster(){const p=S.plan;if(!p)return;const w=W(p.w),end=m=>{S.plan=null;S.off=S.t+diff().rest;S.cool[p.o]=S.t+diff().rest;if(m)say(m,p.w,'good')};
+  if(S.dead[p.o]||w.owner!==0||!atWar(p.o,0))return end();if(S.t<p.at)return;const f=S.fl.filter(f=>f.o===p.o&&f.to<0&&power(f.ships)&&W(f.at).owner===p.o&&!S.ba.some(b=>b.w===f.at)).sort((a,b)=>power(b.ships)-power(a.ships))[0];
+  if(!f||power(f.ships,p.o)<guard(w)*1.12)return end(`${E(p.o).n} has called off its attack on ${w.n}. It is too well defended.`);send(f,p.w,null,'take');end()}
 function moods(){for(let a=0;a<4;a++)for(let b=a+1;b<4;b++){if(S.dead[a]||S.dead[b])continue;let r=S.rel[a][b],t=trades(a,b)?45:pacted(a,b)?25:atWar(a,b)?-60:a?-8:2-(econ[0].worlds>7?14:0);r+=(t-r)*.02;S.rel[a][b]=S.rel[b][a]=r;
     if(atWar(a,b)&&a&&R()<.02)peace(a,b);if(!a&&atWar(0,b)&&R()<.03&&!S.offer&&(econ[0].pow>econ[b].pow*1.5||S.f['hit'+b])&&S.t>(S.f['ask'+b]||0)){S.offer={o:b,k:'peace'};S.f['ask'+b]=S.t+180}
     if(!a&&S.met[b]&&!atWar(0,b)&&!S.offer&&R()<.012&&S.t>(S.f['ask'+b]||0)&&r>4){const k=!trades(0,b)?'tr':!pacted(0,b)?'pact':0;if(k){S.offer={o:b,k};S.f['ask'+b]=S.t+300}}}}
@@ -152,18 +165,20 @@ export function tick(dt){
     w.loy+=(goal-w.loy)*dt*(w.fresh&&!has(w.owner,'hearth')?.004:.012);if(p.rule==='mar')w.loy=Math.max(w.loy,42);if(w.fresh&&w.loy>58)w.fresh=0}
   for(const f of [...S.fl])if(f.to>=0){f.k+=dt/f.dur;if(f.k>=1){const w=W(f.to);f.at=f.to;f.to=-1;if(!f.o)see(w);arrive(f,w)}}
   for(const b of [...S.ba])fight(b,dt);
-  for(const w of S.w){const s=S.fl.filter(f=>f.at===w.id&&f.to<0&&f.o!==w.owner&&power(f.ships)&&(hostile(f.o,w)||w.siege===f.o));if(!s.length||S.ba.some(b=>b.w===w.id)){if(w.inv>0)w.inv=Math.max(0,w.inv-dt*.05);continue}
-    const o=s[0].o,land=s.reduce((a,f)=>a+Object.entries(f.ships).reduce((q,[k,n])=>q+n*SHIPS[k].land,0),0)*(has(o,'corps')?2:1),hold=(9+w.c*w.size*120)*(isCap(w)?1.6:1)*(w.pol.rule==='mar'?1.6:1)*(w.pol.focus==='nav'?1.4:1); w.inv+=dt*.22*land/hold;w.by=o;if(w.inv>=1)conquer(w,o)}
+  for(const w of S.w){const s=S.fl.filter(f=>f.at===w.id&&f.to<0&&f.o!==w.owner&&power(f.ships)&&(!f.o||f.job==='take'&&(w.safe||0)<=S.t)&&(hostile(f.o,w)||w.siege===f.o));if(!s.length||S.ba.some(b=>b.w===w.id)){if(w.inv>0)w.inv=Math.max(0,w.inv-dt*.05);continue}
+    const o=s[0].o,land=s.reduce((a,f)=>a+Object.entries(f.ships).reduce((q,[k,n])=>q+n*SHIPS[k].land,0),0)*(has(o,'corps')?2:1),hold=(9+w.c*w.size*120)*(isCap(w)?1.6:1)*(w.pol.rule==='mar'?1.6:1)*(w.pol.focus==='nav'?1.4:1);w.inv+=dt*Math.min(o?1/45:1/14,.22*land/hold);w.by=o;if(w.inv>=1)conquer(w,o)}
   S.prog[0]+=(3+econ[0].sci)*dt*.034;if(!S.ready&&S.prog[0]>=need(0)&&choices().length){S.prog[0]-=need(0);S.ready=1}
   for(const o of[1,2,3])if(!S.dead[o]){S.prog[o]+=econ[o].sci*dt*.02;if(S.prog[o]>=need(o)){S.prog[o]=0;const c=Object.keys(TECH).filter(k=>!has(o,k)&&(!TECH[k][2]||has(o,TECH[k][2])));if(c.length)S.tech[o].push(c.includes('regent')&&S.tech[o].length>1?'regent':pick(c))}}
-  slow+=dt;if(slow<1)return;slow=0;tally();S.ai=(S.ai+1)%12;if(S.ai%4===1)think(1+(S.ai>>2));moods();
+  slow+=dt;if(slow<1)return;slow=0;tally();
+  for(const f of[...S.fl])if(f.o&&f.to<0&&W(f.at).owner>=0&&W(f.at).owner!==f.o&&!S.ba.some(b=>b.w===f.at)&&(!atWar(f.o,W(f.at).owner)||f.job!=='take'||(W(f.at).safe||0)>S.t))home(f);S.ai=(S.ai+1)%12;if(S.ai%4===1)think(1+(S.ai>>2));moods();muster();if(S.sue&&S.t>S.sue.t){const q=S.sue;S.sue=null;if(atWar(0,q.o)&&!S.offer&&!S.dead[q.o])S.offer={o:q.o,k:'peace'}}
   for(const w of S.w){if(w.owner===-2&&w.env===1){if(envoyOk(w))w.env=0;else{w.join=(w.join||0)+(has(0,'voice')?2.2:1.1);if(w.join>=100){own(w,0,w.c,85);S.f.indep=(S.f.indep||0)+1;w.st=[];say(`${w.n} has joined Aurivane.`,w.id,'good')}}}
-    if(w.owner>=0&&w.loy<18&&w.sc>40&&!isCap(w)&&!at(w,w.owner).some(f=>power(f.ships))&&R()<.02){const o=w.owner;w.owner=-2;w.join=0;w.env=0;w.loy=80;if(!o)say(`${w.n} has broken away from the empire.`,w.id,'bad');tally()}
-    if(!w.owner&&w.loy<30&&!w.warned){w.warned=1;say(`${w.n} is close to revolt. Open rule, an Exchange or a warship in orbit will calm it.`,w.id,'bad')}if(w.loy>45)w.warned=0}
+    if(w.owner>=0&&!isCap(w)){const kept=at(w,w.owner).some(f=>power(f.ships))||w.st.includes('bast');if(w.loy<20&&!kept&&S.t>(w.safe||0)){w.unrest=(w.unrest||0)+1;if(w.unrest>=90){const o=w.owner;w.owner=-2;w.join=0;w.env=0;w.loy=80;w.unrest=0;if(!o)say(`${w.n} has broken away from the empire.`,w.id,'bad');tally()}}else w.unrest=Math.max(0,(w.unrest||0)-2)}
+    if(!w.owner&&w.loy<30&&!w.warned){w.warned=1;say(`${w.n} is close to revolt. Station a warship there, or change its rule to Open.`,w.id,'bad')}if(w.loy>45)w.warned=0}
 }
 function arrive(f,w){
   const o=f.o;if(f.ret){f.ret=0;return home(f)}
   if(w.owner===o||w.owner===-1){const g=at(w,o).find(g=>g!==f);if(w.owner===o||g){if(g){for(const k in f.ships)g.ships[k]=(g.ships[k]||0)+f.ships[k];S.fl.splice(S.fl.indexOf(f),1);f=g}}if(f.job==='settle'&&w.owner===-1)settle(w,o);f.job='';return tally()}
+  if(o&&w.owner>=0&&w.owner!==o&&(f.job!=='take'||(w.safe||0)>S.t))return home(f); // rivals only fight where they set out to attack
   if(!power(f.ships)){if(atWar(o,Math.max(0,w.owner))&&w.owner>=0)return home(f);return} // scouts may look
   if(f.job==='take'&&w.owner===-2||hostile(o,w)){if(guard(w)>0||at(w,w.owner).length)startBattle(w,f);else if(w.owner===-2)w.siege=o;return}
   home(f)}
